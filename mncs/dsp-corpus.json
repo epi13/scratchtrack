@@ -1,0 +1,1589 @@
+{
+ "schema_version": "0.2",
+ "name": "scratchtrack-dsp-kernels",
+ "cases": [
+  {
+   "id": "midi-a4",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "midi_to_frequency"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 69,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4646448178051153920,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "midi-a3",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "midi_to_frequency"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 57,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4641944578423783424,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "midi-a5",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "midi_to_frequency"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 81,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4650951777678524416,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "midi-c4",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "midi_to_frequency"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 60,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4643310181810354518,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "midi-c0",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "midi_to_frequency"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 12,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4625295783300872534,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "midi-g9",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "midi_to_frequency"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 127,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4668121670966816255,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-single-half",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_single_stage"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::CompressorStage::attack%3Af64%3Bknee%3Af64%3Bratio%3Af64%3Brelease%3Af64%3Bthreshold%3Af64%3B",
+      "name": "CompressorStage",
+      "fields": [
+       [
+        "attack",
+        {
+         "float": {
+          "bits": 4575765307799480828,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "knee",
+        {
+         "float": {
+          "bits": 4626322717216342016,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "ratio",
+        {
+         "float": {
+          "bits": 4617878467915022336,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release",
+        {
+         "float": {
+          "bits": 4595653203753948938,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "threshold",
+        {
+         "float": {
+          "bits": 13850820653977960448,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-single-clamp",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_single_stage"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4609434218613702656,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::CompressorStage::attack%3Af64%3Bknee%3Af64%3Bratio%3Af64%3Brelease%3Af64%3Bthreshold%3Af64%3B",
+      "name": "CompressorStage",
+      "fields": [
+       [
+        "attack",
+        {
+         "float": {
+          "bits": 4575765307799480828,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "knee",
+        {
+         "float": {
+          "bits": 4626322717216342016,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "ratio",
+        {
+         "float": {
+          "bits": 4621819117588971520,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release",
+        {
+         "float": {
+          "bits": 4595653203753948938,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "threshold",
+        {
+         "float": {
+          "bits": 13854198353698488320,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-peak-04",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_peak_stage"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4600877379321698714,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::CompressorStage::attack%3Af64%3Bknee%3Af64%3Bratio%3Af64%3Brelease%3Af64%3Bthreshold%3Af64%3B",
+      "name": "CompressorStage",
+      "fields": [
+       [
+        "attack",
+        {
+         "float": {
+          "bits": 4571261708172110332,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "knee",
+        {
+         "float": {
+          "bits": 4618441417868443648,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "ratio",
+        {
+         "float": {
+          "bits": 4615063718147915776,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release",
+        {
+         "float": {
+          "bits": 4591149604126578442,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "threshold",
+        {
+         "float": {
+          "bits": 13848906624136327987,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-glue-04",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_glue_stage"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4600877379321698714,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::CompressorStage::attack%3Af64%3Bknee%3Af64%3Bratio%3Af64%3Brelease%3Af64%3Bthreshold%3Af64%3B",
+      "name": "CompressorStage",
+      "fields": [
+       [
+        "attack",
+        {
+         "float": {
+          "bits": 4584304132692975288,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "knee",
+        {
+         "float": {
+          "bits": 4625759767262920704,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "ratio",
+        {
+         "float": {
+          "bits": 4611325730457198265,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release",
+        {
+         "float": {
+          "bits": 4598715651500560876,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "threshold",
+        {
+         "float": {
+          "bits": 13849469574089749299,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-safety",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_safety_stage"
+    },
+    "arguments": []
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::CompressorStage::attack%3Af64%3Bknee%3Af64%3Bratio%3Af64%3Brelease%3Af64%3Bthreshold%3Af64%3B",
+      "name": "CompressorStage",
+      "fields": [
+       [
+        "attack",
+        {
+         "float": {
+          "bits": 4562254508917369340,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "knee",
+        {
+         "float": {
+          "bits": 4611686018427387904,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "ratio",
+        {
+         "float": {
+          "bits": 4622945017495814144,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release",
+        {
+         "float": {
+          "bits": 4588807732320345784,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "threshold",
+        {
+         "float": {
+          "bits": 13836183955189006336,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-makeup-single",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_makeup_gain"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": false
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4607182418800017408,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-makeup-multi",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "compression_makeup_gain"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4600877379321698714,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4607939023537415651,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "mix-default",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "channel_mix_params"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4605380978949069210,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4604930618986332160,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::ChannelMix::delay_time%3Af64%3Bdry_gain%3Af64%3Bfeedback_gain%3Af64%3Boutput_gain%3Af64%3Btone_gain%3Af64%3Bwet_gain%3Af64%3B",
+      "name": "ChannelMix",
+      "fields": [
+       [
+        "delay_time",
+        {
+         "float": {
+          "bits": 4592590756007337001,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "dry_gain",
+        {
+         "float": {
+          "bits": 4606056518893174784,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "feedback_gain",
+        {
+         "float": {
+          "bits": 4596734067664517857,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "output_gain",
+        {
+         "float": {
+          "bits": 4606461842859638130,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "tone_gain",
+        {
+         "float": {
+          "bits": 0,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "wet_gain",
+        {
+         "float": {
+          "bits": 4594932627813569659,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "win-full",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "playback_window"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": false
+      }
+     },
+     {
+      "float": {
+       "bits": 0,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::PlaybackWindow::duration%3Af64%3Boffset%3Af64%3B",
+      "name": "PlaybackWindow",
+      "fields": [
+       [
+        "duration",
+        {
+         "float": {
+          "bits": 4615063718147915776,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "offset",
+        {
+         "float": {
+          "bits": 4602678819172646912,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "win-clamped",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "playback_window"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4607182418800017408,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     },
+     {
+      "float": {
+       "bits": 4609434218613702656,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::PlaybackWindow::duration%3Af64%3Boffset%3Af64%3B",
+      "name": "PlaybackWindow",
+      "fields": [
+       [
+        "duration",
+        {
+         "float": {
+          "bits": 4609434218613702656,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "offset",
+        {
+         "float": {
+          "bits": 4607182418800017408,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "win-short",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "playback_window"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4621819117588971520,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": false
+      }
+     },
+     {
+      "float": {
+       "bits": 0,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::PlaybackWindow::duration%3Af64%3Boffset%3Af64%3B",
+      "name": "PlaybackWindow",
+      "fields": [
+       [
+        "duration",
+        {
+         "float": {
+          "bits": 4576918229304087675,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "offset",
+        {
+         "float": {
+          "bits": 4616167100056621548,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "synth-default",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "synth_voice_params"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4599976659396224614,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4579800533065604792,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4604660403008689930,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4598715651500560876,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4599436227440940155,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.dsp.v1::SynthVoice::attack_end%3Af64%3Bdecay_end%3Af64%3Bgain_a%3Af64%3Bgain_b%3Af64%3Blfo_gain%3Af64%3Bpeak%3Af64%3Brelease_end%3Af64%3Brelease_start%3Af64%3Bstop_at%3Af64%3Bsustain%3Af64%3B",
+      "name": "SynthVoice",
+      "fields": [
+       [
+        "attack_end",
+        {
+         "float": {
+          "bits": 4579800533065604792,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "decay_end",
+        {
+         "float": {
+          "bits": 4593743677511943848,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "gain_a",
+        {
+         "float": {
+          "bits": 4604029899060858061,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "gain_b",
+        {
+         "float": {
+          "bits": 4599976659396224614,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "lfo_gain",
+        {
+         "float": {
+          "bits": 4643281584563159040,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "peak",
+        {
+         "float": {
+          "bits": 4599436227440940155,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release_end",
+        {
+         "float": {
+          "bits": 4603714647086942126,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "release_start",
+        {
+         "float": {
+          "bits": 4599706443418582385,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "stop_at",
+        {
+         "float": {
+          "bits": 4604255079042226586,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "sustain",
+        {
+         "float": {
+          "bits": 4597469055123704722,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "drum-vel-accent",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "drum_velocity"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4604300115038500291,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 0,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4607182418800017408,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "drum-vel-quiet",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "drum_velocity"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 1,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4604300115038500291,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 0,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4604300115038500291,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "drum-vel-clamp-lo",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "drum_velocity"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 1,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4596373779694328218,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 13826050856027422720,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4598715651500560876,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "drum-vel-clamp-hi",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "drum_velocity"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4604300115038500291,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4607857958744122982,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "kick-start",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "kick_start_freq"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4639481672377565184,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4640273320749563904,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "kick-end",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "kick_end_freq"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4630544841867001856,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4631107791820423168,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "snare-hp",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "snare_filter_freq"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4652552666608566272,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4654531787538563072,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "hat-hp",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.dsp.v1",
+     "function": "hat_filter_freq"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4662879279816638464,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4664308644932747264,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

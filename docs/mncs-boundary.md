@@ -4,23 +4,32 @@ Phase 1 of the MNCS pressure campaign. This document defines the canonical
 way ScratchTrack compiles MNCS to WASM and executes it inside the browser
 application. The boundary is small, explicit, typed, and measurable.
 
-## Proven shape (2026-09)
+## Proven shape (2026-12)
 
-Eight MNCS modules (`meter`, `arrange`, `migrate`, `geometry`, `wav`,
-`pack`, `text`, `crc`) compile through the MNCS toolchain to real
-WebAssembly MVP binaries under `public/mncs/`:
+Nine MNCS production modules (`meter`, `arrange`, `migrate`, `geometry`,
+`wav`, `pack`, `text`, `crc`, `dsp`) plus one shared library module
+(`le`, imported by `wav` and `pack`) compile through the MNCS toolchain
+(`mncs-language` `6b66be3`, Profile 0.13) to real WebAssembly MVP
+binaries under `public/mncs/`:
 
-- one exported WASM function per MNCS function,
-- scalars pass directly (`i64` <-> BigInt, `bool`/`byte` <-> 0/1),
-- byte views cross through the host-buffer ABI (`mncs_host_buffer` +
-  packed `offset | len << 32` descriptors); records return as pointers
-  to 8-byte-slot canonical cells,
-- **zero host imports** — every module instantiates with `{}`.
+- one exported WASM function per MNCS function (canonical mangled
+  names `mncs_<module>__<fn>`, bound via `bindModuleExports`),
+- scalars pass directly (`i64`/`u64` <-> BigInt, `f64` <-> JS number,
+  `bool`/`byte`/`u16`/`u32` <-> i32),
+- byte views cross through Host ABI v1 (`spec/host-abi.md`:
+  `mncs_host_buffer` + packed `offset | len << 32` descriptors; returned
+  views honour the bit-63 cell-backed vs packed selector in section 6);
+  records return as pointers to 8-byte-slot canonical cells in
+  name-sorted field order,
+- **zero host imports** for 8 of 9 modules; `geometry.wasm` imports only
+  `mncs.sin` and `mncs.cos` (`Math.sin`/`Math.cos`) for Profile 0.12
+  trig intrinsics.
 
 Replay: `scripts/mncs-evidence.sh` (source-study + both backends +
-agreement + live calls for all eight modules) and
-`scripts/verify-mncs.sh` (the CI gate: evidence + WASM freshness +
-typecheck + tests + build). All green as of this writing.
+agreement + live V8 WASM calls for all 10 source modules / 9 production
+artifacts) and `scripts/verify-mncs.sh` (the CI gate: toolchain pin +
+evidence + WASM byte-freshness + typecheck + vitest + vite build).
+All green, plus 6/6 Chromium Playwright E2E specs over `dist/`.
 
 ## Boundary rules
 
@@ -73,28 +82,37 @@ typecheck + tests + build). All green as of this writing.
   motif-bar clamping, and the Auto Scratch version rule delegate to the
   MNCS migration projection (`src/mncsMigrate.ts`). Exact ties now round
   up deterministically (evidenced normalization, see D-003).
-- Visual/interaction discretes: beat-step classification, swing phase (one
-  MNCS rule replacing the App/DrumEditor copies), grid spacing, cell
-  cycling, step advance, drag/tap thresholds, motif MIDI policy, row
-  picking, grid-line counts, and waveform bucket partitioning delegate to
-  the MNCS geometry projection (`src/mncsGeometry.ts`). Trig positioning,
-  float peaks, and pixel layout stay host-side (see P-008).
+- Visual/interaction geometry: beat-step classification, swing phase,
+  grid spacing, cell cycling, step advance, drag/tap thresholds, motif
+  MIDI policy, row picking, grid-line counts, waveform bucket
+  partitioning, **drum-orbit trig coordinates (`orbit_x`/`orbit_y`)**,
+  and **waveform SVG line layout (`waveform_line_x`/`waveform_line_height`)**
+  all delegate to `src/mncsGeometry.ts` (`geometry.wasm`). Float sample
+  peak loops stay host-side at the `AudioBuffer` boundary.
+- Audio DSP parameter math in `audio.ts`: **12-TET `midiToFrequency`**,
+  **single-stage and 3-stage compression stage parameters + makeup gain**,
+  **channel mix & playback window clamping**, **synth voice envelope/gain
+  parameters**, and **drum velocity/filter/pitch math** all delegate to
+  `src/mncsDsp.ts` (`dsp.wasm`). Web Audio node creation and
+  `softClipCurve` (`Math.tanh`, blocked on transcendental intrinsics)
+  stay host-side.
 - Media container math in `media.ts`: leading-magic classification, WAV
-  header field reads at MNCS-owned offsets, decodability gates, and encode
-  size laws delegate to the MNCS container projection (`src/mncsWav.ts`).
-  Byte access and per-sample float scaling stay host-side at the boundary.
+  header field reads at MNCS-owned offsets (via shared `mncs/le.mncs`),
+  decodability gates, and encode size laws delegate to `src/mncsWav.ts`.
 - Pack layout math in `pack.ts`: record sizes, signature checks, central
-  entry parsing, and directory walk steps delegate to the MNCS pack
-  projection (`src/mncsPack.ts`). Checksums delegate to the MNCS CRC
-  projection (`src/mncsCrc.ts`, WASM-chunked streaming first). The EOCD
-  backward scan, per-entry loops, and text coding stay host-side
-  (see P-009/P-012).
-- Position parsing in `music.ts`: `parsePosition` runs compiled
-  `parse_position`/`position_ticks` WASM-first with projection fallback
-  (`src/mncsText.ts`). Formatting stays host-side (see P-002).
-- Production execution: `src/mncsWasm.ts` loads `meter.wasm` +
-  `text.wasm` + `crc.wasm` at boot (never throws; per-module readiness;
-  projections are the fallback, never a second authority).
+  entry parsing (via shared `mncs/le.mncs`), and directory walk steps
+  delegate to `src/mncsPack.ts`. Checksums delegate to `src/mncsCrc.ts`
+  (native bitwise 256-entry table over 1024-byte windows in `crc.wasm`).
+- Position parsing AND formatting in `music.ts`: `parsePosition` and
+  **`formatPosition`** run compiled `parse_position`/`position_ticks`/
+  `format_position` WASM-first (`text.wasm`, using Host ABI v1 section 6
+  sequence-return views). `noteName` and `padMidi` delegate to
+  `meter.wasm` (`pitch_class`/`octave_of`/`pad_midi`).
+- Production execution: `src/mncsWasm.ts` loads all 9 artifacts
+  (`meter`, `arrange`, `migrate`, `geometry`, `wav`, `pack`, `text`,
+  `crc`, `dsp`) at boot (never throws; per-module readiness + SHA-256
+  manifest digest verification; projections are the fallback, never a
+  second authority).
 - Any new TypeScript "helper" that hides work MNCS should express. When
   MNCS cannot express something, file it in `docs/mncs-pressure.md` and
   push the capability upstream — do not build a ScratchTrack-local

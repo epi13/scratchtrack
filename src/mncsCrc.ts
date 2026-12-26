@@ -18,8 +18,8 @@
 
 import { wasmCrcFinalize, wasmCrcInit, wasmCrcReady, wasmCrcUpdate, wasmFirst } from './mncsWasm';
 
-/** MNCS window bound: `crc_update` takes `[byte; up_to 64]`. */
-export const MNCS_CRC_WINDOW = 64;
+/** MNCS window bound: `crc_update` takes `[byte; up_to 1024]`. */
+export const MNCS_CRC_WINDOW = 1024;
 
 const CRC_TABLE = new Uint32Array(256);
 for (let byte = 0; byte < 256; byte += 1) {

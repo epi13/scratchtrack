@@ -40,12 +40,17 @@ async function hook(page: Page): Promise<Hook> {
     ops: {
       barTicks: ops('barTicks'),
       parsePosition: ops('parsePosition'),
+      formatPosition: ops('formatPosition'),
+      noteName: ops('noteName'),
       crc32: ops('crc32'),
       wrapTick: ops('wrapTick'),
       clipActive: ops('clipActive'),
       remapIndex: ops('remapIndex'),
       magicCode: ops('magicCode'),
       centralEntryNameLen: ops('centralEntryNameLen'),
+      orbitX: ops('orbitX'),
+      midiToFrequency: ops('midiToFrequency'),
+      compressionThreshold: ops('compressionThreshold'),
     },
   };
 }
@@ -58,29 +63,38 @@ async function wasmRequests(page: Page): Promise<string[]> {
   return urls;
 }
 
-test('browser fetches, instantiates, and executes all eight MNCS modules', async ({ page }) => {
+test('browser fetches, instantiates, and executes all nine MNCS modules', async ({ page }) => {
   const urls = await wasmRequests(page);
   await page.goto(APP);
   const h = await hook(page);
   expect(await h.ready()).toBe(true);
   const states = await h.states();
-  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc']) {
+  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp']) {
     expect(states[name]).toBe('ready');
   }
   // Correct base path for every artifact request.
-  expect(urls.length).toBeGreaterThanOrEqual(8);
+  expect(urls.length).toBeGreaterThanOrEqual(9);
   for (const url of urls) expect(url.startsWith('/scratchtrack/mncs/')).toBe(true);
 
   // Real call sites through the hook, WASM-attributed.
   await h.resetStats();
   expect(await h.ops.barTicks(4, 4)).toBe(96);
   expect(await h.ops.parsePosition('7.3.2')).toBe(636 / 24);
+  expect(await h.ops.formatPosition(26.5, 4, 4)).toBe('7.3.2');
+  expect(await h.ops.noteName(60)).toBe('C4');
   expect(await h.ops.crc32([49, 50, 51, 52, 53, 54, 55, 56, 57])).toBe(0xcbf43926);
   expect(await h.ops.wrapTick(-1, 96)).toBe(95);
   expect(await h.ops.remapIndex(8, 16, 12)).toBe(6);
   expect(await h.ops.magicCode([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45])).toBe(1);
+  expect(await h.ops.orbitX(4, 16)).toBeCloseTo(183, 6);
+  expect(await h.ops.midiToFrequency(69)).toBe(440);
+  expect(await h.ops.compressionThreshold(0.5, false)).toBe(-24);
   const stats = await h.stats();
-  for (const fn of ['bar_ticks', 'parse_position', 'crc_update', 'wrap_tick', 'remap_index', 'magic_code']) {
+  for (const fn of [
+    'bar_ticks', 'parse_position', 'format_position', 'pitch_class', 'octave_of',
+    'crc_update', 'wrap_tick', 'remap_index', 'magic_code', 'orbit_x',
+    'midi_to_frequency', 'compression_single_stage',
+  ]) {
     expect(stats[fn]?.wasm ?? 0).toBeGreaterThan(0);
   }
 });
@@ -110,7 +124,7 @@ test('fallback answers correctly when WASM cannot load', async ({ page }) => {
   await page.goto(APP);
   const h = await hook(page);
   const states = await h.states();
-  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc']) {
+  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp']) {
     expect(states[name]).toBe('failed');
   }
   await h.resetStats();

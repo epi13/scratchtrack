@@ -1,5 +1,5 @@
 import type { CSSProperties, PointerEvent } from 'react';
-import { mncsIsBeatStep } from './mncsGeometry';
+import { mncsIsBeatStep, mncsOrbitX, mncsOrbitY } from './mncsGeometry';
 import type { DrumCell } from './types';
 
 interface DrumGeometryProps {
@@ -23,13 +23,11 @@ function GeometryLane({ name, row, rowIndex, stepsPerBar, stepsPerBeat, onCycle 
   stepsPerBeat: number;
   onCycle: DrumGeometryProps['onCycle'];
 }) {
-  const pointForStep = (step: number) => {
-    const angle = (step / Math.max(1, stepsPerBar)) * Math.PI * 2 - Math.PI / 2;
-    return {
-      x: CENTER + Math.cos(angle) * RADIUS,
-      y: CENTER + Math.sin(angle) * RADIUS,
-    };
-  };
+  // Drum-orbit trig positioning owned by the MNCS geometry model (orbit_x / orbit_y).
+  const pointForStep = (step: number) => ({
+    x: mncsOrbitX(step, stepsPerBar, CENTER, RADIUS),
+    y: mncsOrbitY(step, stepsPerBar, CENTER, RADIUS),
+  });
 
   const active = row
     .map((cell, step) => ({ cell, step }))

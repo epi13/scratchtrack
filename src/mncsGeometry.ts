@@ -28,12 +28,16 @@ import {
   wasmGeometryFloorDiv,
   wasmGeometryHalfBeatlineCount,
   wasmGeometryIsBeatStep,
+  wasmGeometryOrbitX,
+  wasmGeometryOrbitY,
   wasmGeometryPickRowMidi,
   wasmGeometryRowDelta,
   wasmGeometryShiftMotifMidi,
   wasmGeometryStepsPerBeat,
   wasmGeometrySwingApplies,
   wasmGeometryTapCancelled,
+  wasmGeometryWaveformLineHeight,
+  wasmGeometryWaveformLineX,
   type WasmSampleBounds,
 } from './mncsWasm';
 
@@ -195,4 +199,34 @@ export function mncsBucketStride(start: number, end: number): number {
     const stride = Math.trunc((end - start) / 90);
     return stride < 1 ? 1 : stride;
   });
+}
+
+/** MNCS `orbit_x`: drum-orbit X coordinate using Profile 0.12/0.13 f64 + cos. */
+export function mncsOrbitX(step: number, stepsPerBar: number, center: number, radius: number): number {
+  return wasmFirst('orbit_x', wasmGeometryOrbitX(step, stepsPerBar, center, radius), () => {
+    const angle = (step / Math.max(1, stepsPerBar)) * Math.PI * 2 - Math.PI / 2;
+    return center + Math.cos(angle) * radius;
+  });
+}
+
+/** MNCS `orbit_y`: drum-orbit Y coordinate using Profile 0.12/0.13 f64 + sin. */
+export function mncsOrbitY(step: number, stepsPerBar: number, center: number, radius: number): number {
+  return wasmFirst('orbit_y', wasmGeometryOrbitY(step, stepsPerBar, center, radius), () => {
+    const angle = (step / Math.max(1, stepsPerBar)) * Math.PI * 2 - Math.PI / 2;
+    return center + Math.sin(angle) * radius;
+  });
+}
+
+/** MNCS `waveform_line_x`: waveform SVG x coordinate in 0..100. */
+export function mncsWaveformLineX(index: number, count: number): number {
+  return wasmFirst('waveform_line_x', wasmGeometryWaveformLineX(index, count), () => (
+    (index / Math.max(1, count - 1)) * 100
+  ));
+}
+
+/** MNCS `waveform_line_height`: waveform SVG half-height clamped to >= 1.2. */
+export function mncsWaveformLineHeight(peak: number): number {
+  return wasmFirst('waveform_line_height', wasmGeometryWaveformLineHeight(peak), () => (
+    Math.max(1.2, peak * 15.5)
+  ));
 }

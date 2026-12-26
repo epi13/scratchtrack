@@ -1,7 +1,16 @@
 import type { Subdivision, TimeSignature } from './types';
-import { STEP_TICKS, mncsBarTicks, mncsStepTicks, mncsStepsPerBar, subdivisionToCode } from './mncsMeter';
+import {
+  STEP_TICKS,
+  mncsBarTicks,
+  mncsOctaveOf,
+  mncsPadMidi,
+  mncsPitchClass,
+  mncsStepTicks,
+  mncsStepsPerBar,
+  subdivisionToCode,
+} from './mncsMeter';
 import { mncsRemapCell, mncsRemapIndex } from './mncsMigrate';
-import { mncsParsePositionText, mncsPositionTicks } from './mncsText';
+import { mncsFormatPosition, mncsParsePositionText, mncsPositionTicks } from './mncsText';
 
 /** Re-exported from the MNCS projection so grid code shares one table. */
 export { STEP_TICKS } from './mncsMeter';
@@ -106,17 +115,9 @@ export function remapPattern(
 /* ------------------------------------------------------------------ */
 
 export function formatPosition(beat: number, meter: TimeSignature): string {
-  const barLength = barBeats(meter);
-  const safe = Number.isFinite(beat) ? Math.max(0, beat) : 0;
-  const bar = Math.floor(safe / barLength) + 1;
-  let within = safe - (bar - 1) * barLength;
-  // Guard against floating point pushing `within` up to exactly barLength.
-  if (within >= barLength - 1e-6) within = 0;
-  const wholeBeat = Math.floor(within) + 1;
-  const fraction = within - Math.floor(wholeBeat - 1);
-  const sixteenth = Math.round(fraction * 4);
-  if (fraction > 0.001 && sixteenth > 0 && sixteenth < 4) return `${bar}.${wholeBeat}.${sixteenth}`;
-  return `${bar}.${wholeBeat}`;
+  // Position formatting owned by the MNCS text model (`format_position`,
+  // WASM-first via P-013 sequence-return views with conformance fallback).
+  return mncsFormatPosition(beat, barBeats(meter));
 }
 
 /** Parses "7", "7.3" or "7.3.2" (bar.beat.sixteenth-of-beat). Returns quarter-note beats. */
@@ -189,7 +190,10 @@ export const SCALES: ScaleDefinition[] = [
 export const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
 export function noteName(midi: number): string {
-  return `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+  // Pitch class and octave owned by the MNCS meter model (`pitch_class`, `octave_of`).
+  const pc = mncsPitchClass(midi);
+  const oct = mncsOctaveOf(midi);
+  return `${NOTE_NAMES[((pc % 12) + 12) % 12]}${oct}`;
 }
 
 export function scaleIntervals(scaleName: string, custom?: string): number[] {
@@ -223,5 +227,6 @@ export function padMidi(options: {
   const rootMidi = 12 * (options.keyOctave + 1) + (options.scaleRoot % 12);
   const degree = options.index % intervals.length;
   const octaveShift = Math.floor(options.index / intervals.length);
-  return Math.max(0, Math.min(127, rootMidi + intervals[degree] + 12 * octaveShift));
+  // Pad MIDI derivation and 0..127 clamp owned by the MNCS meter model (`pad_midi`).
+  return mncsPadMidi(rootMidi, intervals[degree]!, octaveShift);
 }

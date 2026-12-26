@@ -2,7 +2,7 @@
  "schema_version": "scratchtrack.mncs-wasm-manifest/1",
  "compiler": {
   "repository": "epi13/mncs-language",
-  "revision": "8d79250d54d4e4241c0bb0ae6f5c632345848a6d",
+  "revision": "6b66be3db561a2a351ae38943cab9076ff72ad9a",
   "backend": "portable-wasm"
  },
  "artifacts": [
@@ -11,64 +11,72 @@
    "source": "mncs/meter.mncs",
    "source_sha256": "45c00cc8be705050668ad7f312847f65330aa14b55a79b03c41d66667813e524",
    "artifact": "public/mncs/meter.wasm",
-   "artifact_sha256": "c17bee4d48fc62550857a8db383bb7d36bb7fc126cae30da6a04b468f51d9acb",
-   "artifact_bytes": 2983
+   "artifact_sha256": "3638810ff3446196480fd73ef27b58d5b02c44e1f409067c542b5cd0d6d4978e",
+   "artifact_bytes": 3305
   },
   {
    "module": "scratchtrack.arrange.v1",
    "source": "mncs/arrange.mncs",
    "source_sha256": "c81f27aa77872b10fbd7c12ac0bab364ba9a236434111446a3f61a0b030168ea",
    "artifact": "public/mncs/arrange.wasm",
-   "artifact_sha256": "13e4a74d8aa7a3e959482ea7cd6234ba029691d76e85a393a15603e8f6eefa8f",
-   "artifact_bytes": 2702
+   "artifact_sha256": "4c956ed01a6516cda44378588fe5716fd7a9050297b131c9e0b27aa23cb722a3",
+   "artifact_bytes": 3328
   },
   {
    "module": "scratchtrack.migrate.v1",
    "source": "mncs/migrate.mncs",
    "source_sha256": "01b1fe73ccff0b46b68bb011006bd58e363266362f22ca44a04f9276bfa468e7",
    "artifact": "public/mncs/migrate.wasm",
-   "artifact_sha256": "c6be6c59d98725073e7609ae7bf583d2c43d34a273bbc916e60f1a400193a4e1",
-   "artifact_bytes": 1260
+   "artifact_sha256": "74b7dd21253b06c50e2433bb3ab18c0fe0aafc828f208f926d03cfc9a81761ab",
+   "artifact_bytes": 1479
   },
   {
    "module": "scratchtrack.geometry.v1",
    "source": "mncs/geometry.mncs",
-   "source_sha256": "5bed1ccc00966727184feb700867d8515494a88b99847d1c5ee080a69583871f",
+   "source_sha256": "cf26b5bf858dd3bf4f3dcd84b41afd3610965fe4bd7b25d5f3e907d3b8b54d79",
    "artifact": "public/mncs/geometry.wasm",
-   "artifact_sha256": "6315876e2760ad238e8d7a6ffba40ccea374f30b6d0b0bd1ba200e5276f7e2de",
-   "artifact_bytes": 2647
+   "artifact_sha256": "2d691eafb31bab6c28fa22f0bf534921be44e74ae7d79d4e9e4593022c6b84b5",
+   "artifact_bytes": 4713
   },
   {
    "module": "scratchtrack.wav.v1",
    "source": "mncs/wav.mncs",
-   "source_sha256": "78bd6f5a69a81c4964f2493c683a1cd06d08da2f8296877280aedc7b12b7f73a",
+   "source_sha256": "82a7d7aa8bcfb36de7190c95280b0ed4af112f3135d31135a4cb6a7641eedfc3",
    "artifact": "public/mncs/wav.wasm",
-   "artifact_sha256": "9763a4afdefbe614baf3d1c7b07a7bf1a6f24a38e23d9147c87b200e9aaafe36",
-   "artifact_bytes": 3251
+   "artifact_sha256": "0779c1adebd1f1e8a72cf29c05b856a44d9eba8ec9d53c9ac895431a6d7d9806",
+   "artifact_bytes": 4184
   },
   {
    "module": "scratchtrack.pack.v1",
    "source": "mncs/pack.mncs",
-   "source_sha256": "774834946314071831a8d33bf34f0e6fcd43d498cd1289a5224d2455c5e0cc8d",
+   "source_sha256": "2bfbc22d27f2d7e5e6667d35de1ebe44899b198ee9dbaa8de755e90a5cdd2470",
    "artifact": "public/mncs/pack.wasm",
-   "artifact_sha256": "0524a15871a42fec2eb9f54b22f542209ff837b98b2c5757e9212541530560fe",
-   "artifact_bytes": 2667
+   "artifact_sha256": "88501a488d346dba3fccb5f9373d0a549e13c79d8cf82bacf0842498b353a0a7",
+   "artifact_bytes": 4049
   },
   {
    "module": "scratchtrack.text.v1",
    "source": "mncs/text.mncs",
-   "source_sha256": "f84304ce8c2f9611d459d545eddca9b8872d6bdcea4116580e959236e6b2587e",
+   "source_sha256": "62e5b2f2320923b88ab62db2f8ca6a2352aff700c13a1ce85fd16d03fc13f795",
    "artifact": "public/mncs/text.wasm",
-   "artifact_sha256": "5f76ee547b8dabad4394d927de8f578dadf332ebfe44ad7c4993aa97b64dd973",
-   "artifact_bytes": 2878
+   "artifact_sha256": "7c999d0878ce10a6ed378fdc3b2b8034d437837ee6156e691c03db73653d1047",
+   "artifact_bytes": 5799
   },
   {
    "module": "scratchtrack.crc.v1",
    "source": "mncs/crc.mncs",
-   "source_sha256": "ebdef6acfcbe06dd83931025bdee1ee4d902bc4ada186eb5e274e5ce6453db14",
+   "source_sha256": "1ef016768a1236d933424414d5ce4abf64e0aa45c986b15a1e8d23aa5c941520",
    "artifact": "public/mncs/crc.wasm",
-   "artifact_sha256": "7d3865c262b97935e262ff0ace4d81098ab43d1913177b91eec2e81373ac5af9",
-   "artifact_bytes": 2547
+   "artifact_sha256": "e4db143f7e52fa90f4cb6d50d08a8ba8758b4ec17fcf9aa287fa54b938da01ec",
+   "artifact_bytes": 13814
+  },
+  {
+   "module": "scratchtrack.dsp.v1",
+   "source": "mncs/dsp.mncs",
+   "source_sha256": "de9e4f7b9a9c0d2de896ef92f8034496a22fd5da5109613d1172e6ace51a687a",
+   "artifact": "public/mncs/dsp.wasm",
+   "artifact_sha256": "742307ff9544b1d1a6dd168a00bf500714c41277657c0acb1340727959786a2d",
+   "artifact_bytes": 9430
   }
  ]
 }

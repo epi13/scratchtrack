@@ -5,6 +5,8 @@ Every case carries its expected value so the experiment harness checks
 expectation_met. Record values use the canonical name-sorted encoding.
 """
 import json
+import math
+import struct
 from pathlib import Path
 
 MODULE = "scratchtrack.geometry.v1"
@@ -16,6 +18,11 @@ def I(v):
 
 def B(v):
     return {"boolean": {"value": bool(v)}}
+
+
+def F(v):
+    bits = struct.unpack("<Q", struct.pack("<d", float(v)))[0]
+    return {"float": {"bits": bits, "type": {"bits": 64}}}
 
 
 def bounds(s, e):
@@ -103,9 +110,25 @@ CASES = [
     case("bucket-mid", "bucket_bounds", [I(1000), I(5), I(120)], bounds(40, 48)),
     case("bucket-stride", "bucket_stride", [I(40), I(48)], I(1)),
     case("bucket-stride-wide", "bucket_stride", [I(0), I(441)], I(4)),
+    # Continuous drum-orbit trig & waveform SVG layout (Profile 0.12/0.13)
+    case("orbit-x-top", "orbit_x", [I(0), I(16), F(105.0), F(78.0)],
+         F(105.0 + math.cos(-math.pi / 2) * 78.0)),
+    case("orbit-y-top", "orbit_y", [I(0), I(16), F(105.0), F(78.0)],
+         F(105.0 + math.sin(-math.pi / 2) * 78.0)),
+    case("orbit-x-right", "orbit_x", [I(4), I(16), F(105.0), F(78.0)],
+         F(105.0 + math.cos(0.0) * 78.0)),
+    case("orbit-y-right", "orbit_y", [I(4), I(16), F(105.0), F(78.0)],
+         F(105.0 + math.sin(0.0) * 78.0)),
+    case("orbit-x-7-8", "orbit_x", [I(3), I(14), F(105.0), F(78.0)],
+         F(105.0 + math.cos((3.0 / 14.0) * math.tau - math.pi / 2) * 78.0)),
+    case("wave-x-0", "waveform_line_x", [I(0), I(120)], F(0.0)),
+    case("wave-x-last", "waveform_line_x", [I(119), I(120)], F(100.0)),
+    case("wave-x-single", "waveform_line_x", [I(0), I(1)], F(0.0)),
+    case("wave-h-min", "waveform_line_height", [F(0.0)], F(1.2)),
+    case("wave-h-full", "waveform_line_height", [F(1.0)], F(15.5)),
 ]
 
-doc = {"schema_version": "0.1", "name": "scratchtrack-geometry-kernels", "cases": CASES}
+doc = {"schema_version": "0.2", "name": "scratchtrack-geometry-kernels", "cases": CASES}
 out = Path(__file__).resolve().parents[1] / "mncs" / "geometry-corpus.json"
 out.write_text(json.dumps(doc, indent=1) + "\n")
 print(f"wrote {out} with {len(CASES)} cases")

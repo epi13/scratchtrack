@@ -1,4 +1,20 @@
 import { inspectMediaBytes, playbackErrorMessage } from './media';
+import {
+  mncsChannelMixParams,
+  mncsCompressionGlueStage,
+  mncsCompressionMakeupGain,
+  mncsCompressionPeakStage,
+  mncsCompressionSafetyStage,
+  mncsCompressionSingleStage,
+  mncsDrumVelocity,
+  mncsHatFilterFreq,
+  mncsKickEndFreq,
+  mncsKickStartFreq,
+  mncsMidiToFrequency,
+  mncsPlaybackWindow,
+  mncsSnareFilterFreq,
+  mncsSynthVoiceParams,
+} from './mncsDsp';
 import type { ChannelSettings, DrumCell, DrumSettings, SynthPatch } from './types';
 
 let context: AudioContext | null = null;
@@ -132,9 +148,9 @@ function kick(velocity: number, profile: VoiceProfile, settings: DrumSettings) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = profile.kickType;
-  const start = profile.kickStart + settings.punch * 45;
+  const start = mncsKickStartFreq(profile.kickStart, settings.punch);
   osc.frequency.setValueAtTime(start, now);
-  osc.frequency.exponentialRampToValueAtTime(profile.kickEnd + settings.punch * 8, now + profile.kickSweep);
+  osc.frequency.exponentialRampToValueAtTime(mncsKickEndFreq(profile.kickEnd, settings.punch), now + profile.kickSweep);
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.85 * velocity * settings.output, now + 0.006);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + profile.kickDecay);
@@ -170,7 +186,7 @@ function snare(velocity: number, profile: VoiceProfile, settings: DrumSettings) 
   source.buffer = noiseBuffer(ctx, 0.26);
   const filter = ctx.createBiquadFilter();
   filter.type = 'highpass';
-  filter.frequency.value = profile.snareHighpass + settings.brightness * 900;
+  filter.frequency.value = mncsSnareFilterFreq(profile.snareHighpass, settings.brightness);
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(profile.snareGain * velocity * settings.output, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + profile.snareDecay);
@@ -197,7 +213,7 @@ function hat(velocity: number, open: boolean, profile: VoiceProfile, settings: D
   source.buffer = noiseBuffer(ctx, open ? profile.hatOpenDecay + 0.05 : 0.08);
   const filter = ctx.createBiquadFilter();
   filter.type = 'highpass';
-  filter.frequency.value = profile.hatHighpass + settings.brightness * 2600;
+  filter.frequency.value = mncsHatFilterFreq(profile.hatHighpass, settings.brightness);
   const gain = ctx.createGain();
   const decay = open ? profile.hatOpenDecay : profile.hatClosedDecay;
   gain.gain.setValueAtTime(profile.hatGain * velocity * settings.output, now);
@@ -212,7 +228,7 @@ export function playDrumStep(pattern: DrumCell[][], step: number, kit = 'Pocket'
   const profile = kitProfile(kit);
   const values = pattern.map((row) => row[step] ?? 0);
   const human = settings.humanize ? (Math.random() - 0.5) * settings.humanize * 0.18 : 0;
-  const velocity = (cell: number, quiet = 0.68) => Math.max(0.28, Math.min(1.15, (cell === 2 ? 1 : quiet) + human));
+  const velocity = (cell: number, quiet = 0.68) => mncsDrumVelocity(cell, quiet, human);
   if (values[0]) kick(velocity(values[0]), profile, settings);
   if (values[1]) snare(velocity(values[1]), profile, settings);
   if (values[2]) hat(velocity(values[2], 0.65), false, profile, settings);
@@ -224,7 +240,7 @@ export function playDrumStep(pattern: DrumCell[][], step: number, kit = 'Pocket'
 /* ------------------------------------------------------------------ */
 
 export function midiToFrequency(midi: number) {
-  return 440 * 2 ** ((midi - 69) / 12);
+  return mncsMidiToFrequency(midi);
 }
 
 export function playSynthNote(midi: number, patch: SynthPatch, duration = 0.32) {
@@ -241,28 +257,27 @@ export function playSynthNote(midi: number, patch: SynthPatch, duration = 0.32) 
   const drive = softClipCurve(patch.drive, ctx);
   const frequency = midiToFrequency(midi);
 
+  const voice = mncsSynthVoiceParams(patch.oscMix, patch.lfoDepth, patch.attack, patch.sustain, patch.release, duration);
   oscA.type = patch.oscA;
   oscB.type = patch.oscB;
   oscA.frequency.value = frequency;
   oscB.frequency.value = frequency;
   oscB.detune.value = patch.detune;
-  gainA.gain.value = Math.max(0.03, 1 - patch.oscMix);
-  gainB.gain.value = Math.max(0.03, patch.oscMix);
+  gainA.gain.value = voice.gainA;
+  gainB.gain.value = voice.gainB;
   filter.type = 'lowpass';
   filter.frequency.value = patch.cutoff;
   filter.Q.value = patch.resonance;
 
   lfo.frequency.value = patch.lfoRate;
-  lfoGain.gain.value = patch.lfoDepth * 520;
+  lfoGain.gain.value = voice.lfoGain;
   lfo.connect(lfoGain).connect(filter.frequency);
 
-  const peak = 0.32;
-  const sustain = Math.max(0.03, Math.min(1, patch.sustain)) * peak;
   amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.exponentialRampToValueAtTime(peak, now + Math.max(0.005, patch.attack));
-  amp.gain.exponentialRampToValueAtTime(sustain, now + patch.attack + Math.min(0.12, duration * 0.35));
-  amp.gain.setValueAtTime(sustain, now + patch.attack + duration);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + patch.attack + duration + patch.release);
+  amp.gain.exponentialRampToValueAtTime(voice.peak, now + voice.attackEnd);
+  amp.gain.exponentialRampToValueAtTime(voice.sustain, now + voice.decayEnd);
+  amp.gain.setValueAtTime(voice.sustain, now + voice.releaseStart);
+  amp.gain.exponentialRampToValueAtTime(0.0001, now + voice.releaseEnd);
 
   oscA.connect(gainA).connect(filter);
   oscB.connect(gainB).connect(filter);
@@ -270,7 +285,7 @@ export function playSynthNote(midi: number, patch: SynthPatch, duration = 0.32) 
   oscA.start(now);
   oscB.start(now);
   lfo.start(now);
-  const stopAt = now + patch.attack + duration + patch.release + 0.06;
+  const stopAt = now + voice.stopAt;
   oscA.stop(stopAt);
   oscB.stop(stopAt);
   lfo.stop(stopAt);
@@ -334,23 +349,20 @@ interface CompressorStageOptions {
  * without a Web Audio context.
  */
 export function compressionRouteStages(settings: ChannelSettings): { stages: CompressorStageOptions[]; makeupGain: number } {
-  const amount = Math.max(0, Math.min(1, settings.compression));
+  // Compression stage parameters and makeup gain owned by MNCS (`scratchtrack.dsp.v1`).
   if (settings.multiStage) {
     return {
       stages: [
-        // Stage 1 — fast peak control catching sharp transients.
-        { threshold: -10 - amount * 18, knee: 6, ratio: 2.5 + amount * 2.5, attack: 0.004, release: 0.09 },
-        // Stage 2 — slower glue / leveling smoothing overall dynamics.
-        { threshold: -16 - amount * 8, knee: 18, ratio: 1.6 + amount * 0.8, attack: 0.03, release: 0.28 },
-        // Stage 3 — gentle safety limiter.
-        { threshold: -2.5, knee: 2, ratio: 12, attack: 0.001, release: 0.06 },
+        mncsCompressionPeakStage(settings.compression),
+        mncsCompressionGlueStage(settings.compression),
+        mncsCompressionSafetyStage(),
       ],
-      makeupGain: 1 + amount * 0.42,
+      makeupGain: mncsCompressionMakeupGain(settings.compression, true),
     };
   }
   return {
-    stages: [{ threshold: -8 - amount * 32, knee: 20, ratio: 1 + amount * 9, attack: 0.008, release: 0.18 }],
-    makeupGain: 1,
+    stages: [mncsCompressionSingleStage(settings.compression)],
+    makeupGain: mncsCompressionMakeupGain(settings.compression, false),
   };
 }
 
@@ -380,11 +392,12 @@ export async function playAudioBlob(
   const source = ctx.createBufferSource();
   source.buffer = buffer;
 
+  const mix = mncsChannelMixParams(settings.tone, settings.reverb, settings.volume, settings.inputGain);
   const tone = ctx.createBiquadFilter();
   tone.type = 'peaking';
   tone.frequency.value = 1150;
   tone.Q.value = 0.7;
-  tone.gain.value = (settings.tone - 0.5) * 15;
+  tone.gain.value = mix.toneGain;
 
   const compRoute = buildCompressionRoute(ctx, settings);
 
@@ -395,13 +408,12 @@ export async function playAudioBlob(
   const delay = ctx.createDelay(0.5);
   const feedback = ctx.createGain();
   const output = ctx.createGain();
-  const space = Math.max(0, Math.min(1, settings.reverb));
 
-  dry.gain.value = 1 - space * 0.25;
-  wet.gain.value = space * 0.32;
-  delay.delayTime.value = 0.075 + space * 0.07;
-  feedback.gain.value = Math.min(0.48, space * 0.42);
-  output.gain.value = settings.volume * (0.55 + settings.inputGain * 0.8);
+  dry.gain.value = mix.dryGain;
+  wet.gain.value = mix.wetGain;
+  delay.delayTime.value = mix.delayTime;
+  feedback.gain.value = mix.feedbackGain;
+  output.gain.value = mix.outputGain;
 
   source.connect(tone).connect(compRoute.input);
   compRoute.output.connect(pan);
@@ -410,10 +422,8 @@ export async function playAudioBlob(
   delay.connect(feedback).connect(delay);
   output.connect(ctx.destination);
 
-  const offset = Math.max(0, Math.min(offsetSeconds, Math.max(0, buffer.duration - 0.01)));
-  const available = Math.max(0.01, buffer.duration - offset);
-  const duration = durationSeconds == null ? available : Math.max(0.01, Math.min(durationSeconds, available));
-  source.start(0, offset, duration);
+  const win = mncsPlaybackWindow(buffer.duration, offsetSeconds, durationSeconds);
+  source.start(0, win.offset, win.duration);
   return source;
 }
 

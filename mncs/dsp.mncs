@@ -1,0 +1,275 @@
+mncs 0.13;
+
+// scratchtrack.dsp.v1 — authoritative binary64 audio DSP parameter math.
+//
+// Unlocked by Profile 0.12/0.13 (binary64 `f64` scalars, exact negation,
+// int<->f64 conversions, and upstream WASM MVP opcode fixes in
+// `mncs-codegen/src/wasm.rs`).
+//
+// Owns ScratchTrack's pure audio parameter calculations previously held in
+// `src/audio.ts`: 12-TET MIDI-to-frequency conversion, single-stage and
+// 3-stage serial compression parameters, recorded-audio channel mix &
+// playback window clamping, synth voice gain/envelope scheduling, and
+// drum voice frequency/velocity calculations.
+//
+// Web Audio graph node construction (`AudioContext`, `OscillatorNode`,
+// `DynamicsCompressorNode`, `BiquadFilterNode`, `WaveShaperNode`) stays
+// at the host boundary (`src/audio.ts`).
+module scratchtrack.dsp.v1;
+
+record CompressorStage {
+    threshold: f64,
+    knee: f64,
+    ratio: f64,
+    attack: f64,
+    release: f64
+}
+
+record ChannelMix {
+    tone_gain: f64,
+    dry_gain: f64,
+    wet_gain: f64,
+    delay_time: f64,
+    feedback_gain: f64,
+    output_gain: f64
+}
+
+record PlaybackWindow {
+    offset: f64,
+    duration: f64
+}
+
+record SynthVoice {
+    gain_a: f64,
+    gain_b: f64,
+    lfo_gain: f64,
+    peak: f64,
+    sustain: f64,
+    attack_end: f64,
+    decay_end: f64,
+    release_start: f64,
+    release_end: f64,
+    stop_at: f64
+}
+
+fn clamp_f64(value: f64, lo: f64, hi: f64) -> (result: f64) {
+    if value < lo {
+        return lo;
+    }
+    if value > hi {
+        return hi;
+    }
+    return value;
+}
+
+fn max_f64(a: f64, b: f64) -> (result: f64) {
+    if a > b {
+        return a;
+    }
+    return b;
+}
+
+fn min_f64(a: f64, b: f64) -> (result: f64) {
+    if a < b {
+        return a;
+    }
+    return b;
+}
+
+// ---- 12-TET MIDI to frequency (Hz) ----
+// Exact `440 * 2^((midi - 69) / 12)` without requiring a `pow` intrinsic:
+// decompose `midi - 69` into whole octaves and semitone remainder 0..11,
+// multiply by the exact 2^(k/12) binary64 ratio, and scale by 2^octave.
+
+fn semitone_ratio(semitone: i64) -> (result: f64) {
+    return match semitone {
+        0 => 1.0,
+        1 => 1.0594630943592953,
+        2 => 1.122462048309373,
+        3 => 1.189207115002721,
+        4 => 1.2599210498948732,
+        5 => 1.3348398541700344,
+        6 => 1.4142135623730951,
+        7 => 1.4983070768766815,
+        8 => 1.5874010519681994,
+        9 => 1.681792830507429,
+        10 => 1.7817974362806785,
+        11 => 1.8877486253633868,
+        _ => 1.0,
+    };
+}
+
+record OctState { acc: f64, rem: i64 }
+
+fn octave_scale(octaves: i64) -> (result: f64) {
+    if octaves >= 0 {
+        let clamped: i64 = select(octaves > 16, 16, octaves);
+        iterate step up_to 16 carrying st: OctState = OctState { acc: 1.0, rem: clamped } {
+            next st = match st.rem > 0 {
+                true => OctState { acc: st.acc * 2.0, rem: st.rem -% 1 },
+                false => st,
+            };
+        }
+        return st.acc;
+    }
+    let neg_oct: i64 = 0 -% octaves;
+    let clamped: i64 = select(neg_oct > 16, 16, neg_oct);
+    iterate step up_to 16 carrying st: OctState = OctState { acc: 1.0, rem: clamped } {
+        next st = match st.rem > 0 {
+            true => OctState { acc: st.acc * 0.5, rem: st.rem -% 1 },
+            false => st,
+        };
+    }
+    return st.acc;
+}
+
+fn midi_to_frequency(midi: i64) -> (result: f64) {
+    let diff: i64 = midi -% 69;
+    let q: i64 = diff / 12;
+    let r: i64 = diff % 12;
+    let octaves: i64 = select(r < 0, q -% 1, q);
+    let semitone: i64 = select(r < 0, r +% 12, r);
+    return 440.0 * octave_scale(octaves) * semitone_ratio(semitone);
+}
+
+// ---- Compression route parameters ----
+
+fn compression_single_stage(compression: f64) -> (result: CompressorStage) {
+    let amount: f64 = clamp_f64(compression, 0.0, 1.0);
+    return CompressorStage {
+        threshold: -8.0 - amount * 32.0,
+        knee: 20.0,
+        ratio: 1.0 + amount * 9.0,
+        attack: 0.008,
+        release: 0.18,
+    };
+}
+
+fn compression_peak_stage(compression: f64) -> (result: CompressorStage) {
+    let amount: f64 = clamp_f64(compression, 0.0, 1.0);
+    return CompressorStage {
+        threshold: -10.0 - amount * 18.0,
+        knee: 6.0,
+        ratio: 2.5 + amount * 2.5,
+        attack: 0.004,
+        release: 0.09,
+    };
+}
+
+fn compression_glue_stage(compression: f64) -> (result: CompressorStage) {
+    let amount: f64 = clamp_f64(compression, 0.0, 1.0);
+    return CompressorStage {
+        threshold: -16.0 - amount * 8.0,
+        knee: 18.0,
+        ratio: 1.6 + amount * 0.8,
+        attack: 0.03,
+        release: 0.28,
+    };
+}
+
+fn compression_safety_stage() -> (result: CompressorStage) {
+    return CompressorStage {
+        threshold: -2.5,
+        knee: 2.0,
+        ratio: 12.0,
+        attack: 0.001,
+        release: 0.06,
+    };
+}
+
+fn compression_makeup_gain(compression: f64, multi_stage: bool) -> (result: f64) {
+    let amount: f64 = clamp_f64(compression, 0.0, 1.0);
+    if multi_stage {
+        return 1.0 + amount * 0.42;
+    }
+    return 1.0;
+}
+
+// ---- Audio channel mix & playback window ----
+
+fn channel_mix_params(tone: f64, reverb: f64, volume: f64, input_gain: f64) -> (result: ChannelMix) {
+    let space: f64 = clamp_f64(reverb, 0.0, 1.0);
+    return ChannelMix {
+        tone_gain: (tone - 0.5) * 15.0,
+        dry_gain: 1.0 - space * 0.25,
+        wet_gain: space * 0.32,
+        delay_time: 0.075 + space * 0.07,
+        feedback_gain: min_f64(0.48, space * 0.42),
+        output_gain: volume * (0.55 + input_gain * 0.8),
+    };
+}
+
+fn playback_window(
+    buffer_duration: f64,
+    offset_seconds: f64,
+    has_duration: bool,
+    duration_seconds: f64
+) -> (result: PlaybackWindow) {
+    let max_offset: f64 = max_f64(0.0, buffer_duration - 0.01);
+    let offset: f64 = clamp_f64(offset_seconds, 0.0, max_offset);
+    let available: f64 = max_f64(0.01, buffer_duration - offset);
+    let duration: f64 = match has_duration {
+        true => max_f64(0.01, min_f64(duration_seconds, available)),
+        false => available,
+    };
+    return PlaybackWindow {
+        offset: offset,
+        duration: duration,
+    };
+}
+
+// ---- Synth voice parameters ----
+
+fn synth_voice_params(
+    osc_mix: f64,
+    lfo_depth: f64,
+    attack: f64,
+    sustain: f64,
+    release: f64,
+    duration: f64
+) -> (result: SynthVoice) {
+    let peak: f64 = 0.32;
+    let clamped_sustain: f64 = clamp_f64(sustain, 0.03, 1.0) * peak;
+    let attack_end: f64 = max_f64(0.005, attack);
+    let decay_end: f64 = attack + min_f64(0.12, duration * 0.35);
+    let release_start: f64 = attack + duration;
+    let release_end: f64 = release_start + release;
+    return SynthVoice {
+        gain_a: max_f64(0.03, 1.0 - osc_mix),
+        gain_b: max_f64(0.03, osc_mix),
+        lfo_gain: lfo_depth * 520.0,
+        peak: peak,
+        sustain: clamped_sustain,
+        attack_end: attack_end,
+        decay_end: decay_end,
+        release_start: release_start,
+        release_end: release_end,
+        stop_at: release_end + 0.06,
+    };
+}
+
+// ---- Drum voice parameter math ----
+
+fn drum_velocity(cell: i64, quiet: f64, human_offset: f64) -> (result: f64) {
+    let base: f64 = match cell == 2 {
+        true => 1.0,
+        false => quiet,
+    };
+    return clamp_f64(base + human_offset, 0.28, 1.15);
+}
+
+fn kick_start_freq(base_start: f64, punch: f64) -> (result: f64) {
+    return base_start + punch * 45.0;
+}
+
+fn kick_end_freq(base_end: f64, punch: f64) -> (result: f64) {
+    return base_end + punch * 8.0;
+}
+
+fn snare_filter_freq(base_hp: f64, brightness: f64) -> (result: f64) {
+    return base_hp + brightness * 900.0;
+}
+
+fn hat_filter_freq(base_hp: f64, brightness: f64) -> (result: f64) {
+    return base_hp + brightness * 2600.0;
+}

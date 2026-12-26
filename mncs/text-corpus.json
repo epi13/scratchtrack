@@ -1,5 +1,5 @@
 {
- "schema_version": "0.1",
+ "schema_version": "0.2",
  "name": "scratchtrack-text-kernels",
  "cases": [
   {
@@ -1701,6 +1701,655 @@
        "bits": 64,
        "signed": true
       }
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-origin",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 0,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-bar5",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4625196817309499392,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 53
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-bar5-beat3",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4625759767262920704,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 53
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 51
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-7-8-bar2",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4615063718147915776,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4615063718147915776,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 50
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-7-8-bar2-4",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4619004367821864960,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4615063718147915776,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 50
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 52
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-sixth-1",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4598175219545276416,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-sixth-3",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4610560118520545280,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 50
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 51
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-roundtrip",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4628152304564961280,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 55
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 51
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 50
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-neg-clamp",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 13835058055282163712,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-two-digit-bar",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4631389266797133824,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 50
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fmt-bytes-2digit-beat",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 4096,
+    "target": {
+     "module": "scratchtrack.text.v1",
+     "function": "format_position_bytes"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 12,
+       "type": {
+        "bits": 64,
+        "signed": false
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 11,
+       "type": {
+        "bits": 64,
+        "signed": false
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": false
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "sequence": {
+      "values": [
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 50
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 49
+        }
+       },
+       {
+        "byte": {
+         "value": 46
+        }
+       },
+       {
+        "byte": {
+         "value": 50
+        }
+       }
+      ]
      }
     }
    ]

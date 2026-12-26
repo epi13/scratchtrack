@@ -87,8 +87,6 @@ CASES = [
     case("channels-stereo", "wav_channels", [STEREO], U16(2)),
     case("format-pcm", "wav_format_tag", [GOOD], U16(1)),
     case("data-size", "wav_data_size", [GOOD], U32(960)),
-    case("le-u16", "le_u16_at", [GOOD, I(34, 64, False)], U16(16)),
-    case("le-u32", "le_u32_at", [GOOD, I(24, 64, False)], U32(44100)),
     # Validity policy
     case("magic-ok", "header_magic_ok", [GOOD],
          {"boolean": {"value": True}}),

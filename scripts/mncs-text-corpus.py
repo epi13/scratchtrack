@@ -6,6 +6,7 @@ the experiment harness checks expectation_met. Position records use the
 canonical name-sorted encoding.
 """
 import json
+import struct
 from pathlib import Path
 
 MODULE = "scratchtrack.text.v1"
@@ -13,6 +14,11 @@ MODULE = "scratchtrack.text.v1"
 
 def U64(v):
     return {"integer": {"value": v, "type": {"bits": 64, "signed": False}}}
+
+
+def F64(v):
+    bits = struct.unpack("<Q", struct.pack("<d", float(v)))[0]
+    return {"float": {"bits": bits, "type": {"bits": 64}}}
 
 
 def B(v):
@@ -85,9 +91,21 @@ CASES = [
          {"integer": {"value": -1, "type": {"bits": 64, "signed": True}}}),
     case("ticks-cap", "position_ticks", [U64(17), U64(1), U64(0), U64(96)],
          {"integer": {"value": 1536, "type": {"bits": 64, "signed": True}}}),
+    # Position formatting (Profile 0.12/0.13 f64 + P-013 sequence-return view)
+    case("fmt-origin", "format_position", [F64(0.0), F64(4.0)], view("1.1")),
+    case("fmt-bar5", "format_position", [F64(16.0), F64(4.0)], view("5.1")),
+    case("fmt-bar5-beat3", "format_position", [F64(18.0), F64(4.0)], view("5.3")),
+    case("fmt-7-8-bar2", "format_position", [F64(3.5), F64(3.5)], view("2.1")),
+    case("fmt-7-8-bar2-4", "format_position", [F64(6.5), F64(3.5)], view("2.4")),
+    case("fmt-sixth-1", "format_position", [F64(0.25), F64(4.0)], view("1.1.1")),
+    case("fmt-sixth-3", "format_position", [F64(1.75), F64(4.0)], view("1.2.3")),
+    case("fmt-roundtrip", "format_position", [F64(26.5), F64(4.0)], view("7.3.2")),
+    case("fmt-neg-clamp", "format_position", [F64(-2.0), F64(4.0)], view("1.1")),
+    case("fmt-two-digit-bar", "format_position", [F64(44.0), F64(4.0)], view("12.1")),
+    case("fmt-bytes-2digit-beat", "format_position_bytes", [U64(12), U64(11), U64(2)], view("12.11.2")),
 ]
 
-doc = {"schema_version": "0.1", "name": "scratchtrack-text-kernels", "cases": CASES}
+doc = {"schema_version": "0.2", "name": "scratchtrack-text-kernels", "cases": CASES}
 out = Path(__file__).resolve().parents[1] / "mncs" / "text-corpus.json"
 out.write_text(json.dumps(doc, indent=1) + "\n")
 print(f"wrote {out} with {len(CASES)} cases")

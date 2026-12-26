@@ -17,7 +17,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MNCS_DIR="${MNCS_LANGUAGE_DIR:-$(cd "$ROOT/../mncs-language" && pwd)}"
-PINNED_REV="8d79250d54d4e4241c0bb0ae6f5c632345848a6d"
+PINNED_REV="6b66be3db561a2a351ae38943cab9076ff72ad9a"
 WANT_REV="${MNCS_LANGUAGE_REV:-$PINNED_REV}"
 RESULT="$ROOT/.mncs/verification-result.json"
 EVIDENCE="$ROOT/.mncs/evidence"
@@ -35,7 +35,7 @@ record() {
 }
 
 # 1. Toolchain pin: the exact compiler revision the evidence binds to.
-if [ -d "$MNCS_DIR/.git" ] && [ "$(git -C "$MNCS_DIR" rev-parse HEAD)" = "$WANT_REV" ] \
+if [ -e "$MNCS_DIR/.git" ] && [ "$(git -C "$MNCS_DIR" rev-parse HEAD)" = "$WANT_REV" ] \
   && command -v cargo >/dev/null && command -v node >/dev/null; then
   record "mncs-toolchain" "PASS" "mncs-language at $WANT_REV with cargo+node present."
 else

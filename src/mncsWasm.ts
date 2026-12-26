@@ -55,7 +55,7 @@
 
 export type MncsModuleName =
   | 'meter' | 'arrange' | 'migrate' | 'geometry'
-  | 'wav' | 'pack' | 'text' | 'crc';
+  | 'wav' | 'pack' | 'text' | 'crc' | 'dsp';
 
 export type MncsModuleState = 'unloaded' | 'loading' | 'ready' | 'failed';
 
@@ -68,16 +68,17 @@ const MODULE_FILES: Record<MncsModuleName, string> = {
   pack: 'mncs/pack.wasm',
   text: 'mncs/text.wasm',
   crc: 'mncs/crc.wasm',
+  dsp: 'mncs/dsp.wasm',
 };
 
 const moduleState: Record<MncsModuleName, MncsModuleState> = {
   meter: 'unloaded', arrange: 'unloaded', migrate: 'unloaded', geometry: 'unloaded',
-  wav: 'unloaded', pack: 'unloaded', text: 'unloaded', crc: 'unloaded',
+  wav: 'unloaded', pack: 'unloaded', text: 'unloaded', crc: 'unloaded', dsp: 'unloaded',
 };
 
 const moduleError: Record<MncsModuleName, string | null> = {
   meter: null, arrange: null, migrate: null, geometry: null,
-  wav: null, pack: null, text: null, crc: null,
+  wav: null, pack: null, text: null, crc: null, dsp: null,
 };
 
 /**
@@ -87,7 +88,7 @@ const moduleError: Record<MncsModuleName, string | null> = {
  */
 const inFlightLoad: Record<MncsModuleName, Promise<boolean> | null> = {
   meter: null, arrange: null, migrate: null, geometry: null,
-  wav: null, pack: null, text: null, crc: null,
+  wav: null, pack: null, text: null, crc: null, dsp: null,
 };
 
 /** Current loader state for one module. */
@@ -164,9 +165,69 @@ interface AllocExports {
   mncs_alloc: (bytes: number) => number;
 }
 
+/**
+ * Host import table for Profile 0.12+ modules (e.g. `geometry` trig).
+ * Zero-import modules ignore extra entries in the import object per the
+ * WebAssembly JS API specification.
+ */
+const WASM_IMPORTS: WebAssembly.Imports = {
+  mncs: {
+    sin: Math.sin,
+    cos: Math.cos,
+  },
+};
+
+/** Canonical mangled WASM export name emitted by `mncs-codegen` (`support.rs`). */
+function mncsExportName(moduleId: string, fnName: string): string {
+  const m = moduleId.replace(/_/g, '__').replace(/\./g, '_');
+  const f = fnName.replace(/_/g, '__');
+  return `mncs_${m}__${f}`;
+}
+
+/**
+ * Bind an instantiated WASM module's exports to short JS property names.
+ * Supports both canonical mangled exports (`mncs_<module>__<fn>`) and
+ * legacy short exports (`<fn>`). Optional `extraBindings` map short JS
+ * names to functions declared in an imported module (e.g. `scratchtrack.le`).
+ */
+function bindModuleExports<T>(
+  raw: WebAssembly.Exports,
+  moduleId: string,
+  fns: readonly string[],
+  opts?: {
+    memory?: boolean;
+    helpers?: readonly string[];
+    extraBindings?: Record<string, { moduleId: string; fn: string }>;
+  },
+): T | null {
+  const rec = raw as Record<string, unknown>;
+  const bound: Record<string, unknown> = {};
+  if (opts?.memory) {
+    if (!(rec['memory'] instanceof WebAssembly.Memory)) return null;
+    bound['memory'] = rec['memory'];
+  }
+  for (const helper of opts?.helpers ?? []) {
+    if (typeof rec[helper] !== 'function') return null;
+    bound[helper] = rec[helper];
+  }
+  for (const fn of fns) {
+    const resolved = rec[mncsExportName(moduleId, fn)] ?? rec[fn];
+    if (typeof resolved !== 'function') return null;
+    bound[fn] = resolved;
+  }
+  if (opts?.extraBindings) {
+    for (const [alias, target] of Object.entries(opts.extraBindings)) {
+      const resolved = rec[mncsExportName(target.moduleId, target.fn)] ?? rec[target.fn];
+      if (typeof resolved !== 'function') return null;
+      bound[alias] = resolved;
+    }
+  }
+  return bound as T;
+}
+
 /** Stage raw bytes into the module's host region; returns the view descriptor. */
-function stageView(module: HostBufferExports, bytes: Uint8Array): bigint | null {
-  if (bytes.length > 64) return null;
+function stageView(module: HostBufferExports, bytes: Uint8Array, maxBytes = 64): bigint | null {
+  if (bytes.length > maxBytes) return null;
   try {
     module.mncs_host_buffer_reset();
     const offset = Number(module.mncs_host_buffer(bytes.length) & 0xffffffffn);
@@ -175,6 +236,29 @@ function stageView(module: HostBufferExports, bytes: Uint8Array): bigint | null 
   } catch {
     return null;
   }
+}
+
+/**
+ * Read a returned `[byte; up_to M]` packed descriptor per Host ABI v1
+ * section 6 (`spec/host-abi.md`):
+ *   offset = descriptor & 0xFFFF_FFFF
+ *   length = (descriptor >> 32) & 0x7FFF_FFFF
+ *   bit 63 = 1 -> canonical 8-byte cells (one byte per 8-byte slot)
+ *   bit 63 = 0 -> packed contiguous bytes
+ */
+function readByteView(module: { memory: WebAssembly.Memory }, descriptor: bigint): Uint8Array {
+  const offset = Number(descriptor & 0xffffffffn);
+  const length = Number((descriptor >> 32n) & 0x7fffffffn);
+  const cellBacked = (descriptor & (1n << 63n)) !== 0n;
+  const mem = new Uint8Array(module.memory.buffer);
+  if (!cellBacked) {
+    return mem.slice(offset, offset + length);
+  }
+  const out = new Uint8Array(length);
+  for (let i = 0; i < length; i += 1) {
+    out[i] = mem[offset + i * 8] ?? 0;
+  }
+  return out;
 }
 
 /**
@@ -195,6 +279,11 @@ function stageExactBytes(module: HostBufferExports & AllocExports, bytes: Uint8A
 /** Read one little-endian i64/u64 slot as BigInt. */
 function readI64(module: { memory: WebAssembly.Memory }, ptr: number, slot: number): bigint {
   return new DataView(module.memory.buffer).getBigInt64(ptr + slot * 8, true);
+}
+
+/** Read one little-endian f64 slot as JS number. */
+function readF64(module: { memory: WebAssembly.Memory }, ptr: number, slot: number): number {
+  return new DataView(module.memory.buffer).getFloat64(ptr + slot * 8, true);
 }
 
 /**
@@ -257,12 +346,10 @@ const METER_FNS = [
 ];
 
 async function instantiateMeter(bytes: ArrayBuffer): Promise<boolean> {
-  // No imports: the module is fully self-contained (verified: zero
-  // import entries in the compiled artifact).
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!METER_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  meter = exports as unknown as MeterExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<MeterExports>(instance.exports, 'scratchtrack.meter.v1', METER_FNS);
+  if (!bound) return false;
+  meter = bound;
   return true;
 }
 
@@ -443,11 +530,13 @@ const ARRANGE_FNS = [
 ];
 
 async function instantiateArrange(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!ARRANGE_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  if (!(exports['memory'] instanceof WebAssembly.Memory)) return false;
-  arrange = exports as unknown as ArrangeExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<ArrangeExports>(instance.exports, 'scratchtrack.arrange.v1', ARRANGE_FNS, {
+    memory: true,
+    helpers: ['mncs_alloc', 'mncs_host_buffer', 'mncs_host_buffer_reset'],
+  });
+  if (!bound) return false;
+  arrange = bound;
   return true;
 }
 
@@ -743,10 +832,10 @@ const MIGRATE_FNS = [
 ];
 
 async function instantiateMigrate(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!MIGRATE_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  migrate = exports as unknown as MigrateExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<MigrateExports>(instance.exports, 'scratchtrack.migrate.v1', MIGRATE_FNS);
+  if (!bound) return false;
+  migrate = bound;
   return true;
 }
 
@@ -873,6 +962,10 @@ interface GeometryExports extends HostBufferExports {
   half_beatline_count: (motifTicks: bigint) => bigint;
   bucket_bounds: (length: bigint, bucket: bigint, count: bigint) => bigint;
   bucket_stride: (start: bigint, end: bigint) => bigint;
+  orbit_x: (step: bigint, stepsPerBar: bigint, center: number, radius: number) => number;
+  orbit_y: (step: bigint, stepsPerBar: bigint, center: number, radius: number) => number;
+  waveform_line_x: (index: bigint, count: bigint) => number;
+  waveform_line_height: (peak: number) => number;
 }
 
 let geometry: GeometryExports | null = null;
@@ -882,14 +975,17 @@ const GEOMETRY_FNS = [
   'advance_step', 'floor_div', 'row_delta', 'drag_started',
   'tap_cancelled', 'clamp_motif_midi', 'shift_motif_midi',
   'pick_row_midi', 'half_beatline_count', 'bucket_bounds', 'bucket_stride',
+  'orbit_x', 'orbit_y', 'waveform_line_x', 'waveform_line_height',
 ];
 
 async function instantiateGeometry(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!GEOMETRY_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  if (!(exports['memory'] instanceof WebAssembly.Memory)) return false;
-  geometry = exports as unknown as GeometryExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<GeometryExports>(instance.exports, 'scratchtrack.geometry.v1', GEOMETRY_FNS, {
+    memory: true,
+    helpers: ['mncs_host_buffer', 'mncs_host_buffer_reset'],
+  });
+  if (!bound) return false;
+  geometry = bound;
   return true;
 }
 
@@ -1103,6 +1199,57 @@ export function wasmGeometryBucketStride(start: number, end: number): number | n
   }
 }
 
+/** Compiled `orbit_x` (Profile 0.12/0.13 f64 + cos). */
+export function wasmGeometryOrbitX(step: number, stepsPerBar: number, center: number, radius: number): number | null {
+  const a = i64args([step, stepsPerBar]);
+  if (!geometry || !a || !Number.isFinite(center) || !Number.isFinite(radius)) return null;
+  try {
+    const result = geometry.orbit_x(a[0]!, a[1]!, center, radius);
+    noteWasmPath('orbit_x');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+/** Compiled `orbit_y` (Profile 0.12/0.13 f64 + sin). */
+export function wasmGeometryOrbitY(step: number, stepsPerBar: number, center: number, radius: number): number | null {
+  const a = i64args([step, stepsPerBar]);
+  if (!geometry || !a || !Number.isFinite(center) || !Number.isFinite(radius)) return null;
+  try {
+    const result = geometry.orbit_y(a[0]!, a[1]!, center, radius);
+    noteWasmPath('orbit_y');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+/** Compiled `waveform_line_x` (Profile 0.12/0.13 f64). */
+export function wasmGeometryWaveformLineX(index: number, count: number): number | null {
+  const a = i64args([index, count]);
+  if (!geometry || !a) return null;
+  try {
+    const result = geometry.waveform_line_x(a[0]!, a[1]!);
+    noteWasmPath('waveform_line_x');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+/** Compiled `waveform_line_height` (Profile 0.12/0.13 f64). */
+export function wasmGeometryWaveformLineHeight(peak: number): number | null {
+  if (!geometry || !Number.isFinite(peak)) return null;
+  try {
+    const result = geometry.waveform_line_height(peak);
+    noteWasmPath('waveform_line_height');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* wav (`scratchtrack.wav.v1`): u16/u32 scalars + exact-seq cells       */
 /*                                                                     */
@@ -1112,8 +1259,8 @@ export function wasmGeometryBucketStride(start: number, end: number): number | n
 /* ------------------------------------------------------------------ */
 
 interface WavExports extends HostBufferExports, AllocExports {
-  le_u16_at: (header: number, offset: bigint) => number;
-  le_u32_at: (header: number, offset: bigint) => number;
+  le_u16: (window: bigint, offset: bigint) => number;
+  le_u32: (window: bigint, offset: bigint) => number;
   wav_format_tag: (header: number) => number;
   wav_channels: (header: number) => number;
   wav_sample_rate: (header: number) => number;
@@ -1132,7 +1279,7 @@ interface WavExports extends HostBufferExports, AllocExports {
 let wav: WavExports | null = null;
 
 const WAV_FNS = [
-  'le_u16_at', 'le_u32_at', 'wav_format_tag', 'wav_channels',
+  'wav_format_tag', 'wav_channels',
   'wav_sample_rate', 'wav_bits_per_sample', 'wav_data_size',
   'header_magic_ok', 'header_decodable', 'bits_supported',
   'wav_sample_count', 'wav_riff_chunk_size', 'wav_data_size_for_samples',
@@ -1140,11 +1287,17 @@ const WAV_FNS = [
 ];
 
 async function instantiateWav(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!WAV_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  if (!(exports['memory'] instanceof WebAssembly.Memory)) return false;
-  wav = exports as unknown as WavExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<WavExports>(instance.exports, 'scratchtrack.wav.v1', WAV_FNS, {
+    memory: true,
+    helpers: ['mncs_alloc', 'mncs_host_buffer', 'mncs_host_buffer_reset'],
+    extraBindings: {
+      le_u16: { moduleId: 'scratchtrack.le', fn: 'le_u16' },
+      le_u32: { moduleId: 'scratchtrack.le', fn: 'le_u32' },
+    },
+  });
+  if (!bound) return false;
+  wav = bound;
   return true;
 }
 
@@ -1203,13 +1356,14 @@ export function wasmWavDecodable(header: Uint8Array): boolean | null {
   }
 }
 
-/** Compiled `le_u16_at` over exactly 44 header bytes. */
+/** Compiled `le_u16` (shared `scratchtrack.le`) over a bounded byte window. */
 export function wasmWavLeU16(header: Uint8Array, offset: number): number | null {
-  const cell = stageExactWindow(header, 44);
   const a = i64args([offset]);
-  if (cell === null || !wav || !a) return null;
+  if (!wav || !a) return null;
+  const desc = stageView(wav, header, 64);
+  if (desc === null) return null;
   try {
-    const result = wav.le_u16_at(cell, a[0]!);
+    const result = wav.le_u16(desc, a[0]!);
     noteWasmPath('le_u16_at');
     return result;
   } catch {
@@ -1217,15 +1371,16 @@ export function wasmWavLeU16(header: Uint8Array, offset: number): number | null 
   }
 }
 
-/** Compiled `le_u32_at` over exactly 44 header bytes. */
+/** Compiled `le_u32` (shared `scratchtrack.le`) over a bounded byte window. */
 export function wasmWavLeU32(header: Uint8Array, offset: number): number | null {
-  const cell = stageExactWindow(header, 44);
   const a = i64args([offset]);
-  if (cell === null || !wav || !a) return null;
+  if (!wav || !a) return null;
+  const desc = stageView(wav, header, 64);
+  if (desc === null) return null;
   try {
-    const result = wav.le_u32_at(cell, a[0]!);
+    const result = wav.le_u32(desc, a[0]!);
     noteWasmPath('le_u32_at');
-    return result;
+    return result >>> 0;
   } catch {
     return null;
   }
@@ -1304,10 +1459,8 @@ export function wasmWavBitsSupported(bits: number): boolean | null {
 /* ------------------------------------------------------------------ */
 
 interface PackExports extends HostBufferExports, AllocExports {
-  le16_46: (window: number, offset: bigint) => number;
-  le32_46: (window: number, offset: bigint) => number;
-  le16_22: (window: number, offset: bigint) => number;
-  le32_22: (window: number, offset: bigint) => number;
+  le_u16: (window: bigint, offset: bigint) => number;
+  le_u32: (window: bigint, offset: bigint) => number;
   local_signature_ok: (window: number) => number;
   local_name_len: (window: number) => number;
   local_extra_len: (window: number) => number;
@@ -1328,7 +1481,7 @@ interface PackExports extends HostBufferExports, AllocExports {
 let pack: PackExports | null = null;
 
 const PACK_FNS = [
-  'le16_46', 'le32_46', 'le16_22', 'le32_22', 'local_signature_ok',
+  'local_signature_ok',
   'local_name_len', 'local_extra_len', 'local_data_size',
   'local_data_start', 'local_record_size', 'central_signature_ok',
   'central_entry', 'central_next', 'central_record_size',
@@ -1337,11 +1490,17 @@ const PACK_FNS = [
 ];
 
 async function instantiatePack(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!PACK_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  if (!(exports['memory'] instanceof WebAssembly.Memory)) return false;
-  pack = exports as unknown as PackExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<PackExports>(instance.exports, 'scratchtrack.pack.v1', PACK_FNS, {
+    memory: true,
+    helpers: ['mncs_alloc', 'mncs_host_buffer', 'mncs_host_buffer_reset'],
+    extraBindings: {
+      le_u16: { moduleId: 'scratchtrack.le', fn: 'le_u16' },
+      le_u32: { moduleId: 'scratchtrack.le', fn: 'le_u32' },
+    },
+  });
+  if (!bound) return false;
+  pack = bound;
   return true;
 }
 
@@ -1377,13 +1536,14 @@ function stageWindow22(window: Uint8Array): number | null {
   return stageExactBytes(pack, window);
 }
 
-/** Compiled `le16_46` / `le32_46` over a 46-byte window plus intra-window offset. */
+/** Compiled `le_u16` / `le_u32` (shared `scratchtrack.le`) over a bounded window. */
 export function wasmPackLeU16At(window: Uint8Array, offset: number): number | null {
-  const cell = stageWindow46(window);
   const a = i64args([offset]);
-  if (cell === null || !pack || !a) return null;
+  if (!pack || !a) return null;
+  const desc = stageView(pack, window, 64);
+  if (desc === null) return null;
   try {
-    const result = pack.le16_46(cell, a[0]!);
+    const result = pack.le_u16(desc, a[0]!);
     noteWasmPath('le16_46');
     return result;
   } catch {
@@ -1392,13 +1552,14 @@ export function wasmPackLeU16At(window: Uint8Array, offset: number): number | nu
 }
 
 export function wasmPackLeU32At(window: Uint8Array, offset: number): number | null {
-  const cell = stageWindow46(window);
   const a = i64args([offset]);
-  if (cell === null || !pack || !a) return null;
+  if (!pack || !a) return null;
+  const desc = stageView(pack, window, 64);
+  if (desc === null) return null;
   try {
-    const result = pack.le32_46(cell, a[0]!);
+    const result = pack.le_u32(desc, a[0]!);
     noteWasmPath('le32_46');
-    return result;
+    return result >>> 0;
   } catch {
     return null;
   }
@@ -1599,18 +1760,26 @@ interface TextExports extends HostBufferExports {
   is_digit: (value: number) => number;
   parse_position: (view: bigint) => bigint;
   position_ticks: (bar: bigint, beat: bigint, sixth: bigint, barTicks: bigint) => bigint;
+  beat_to_position: (beat: number, barLength: number) => number;
+  format_position_bytes: (bar: bigint, beat: bigint, sixth: bigint) => bigint;
+  format_position: (beat: number, barLength: number) => bigint;
 }
 
 let text: TextExports | null = null;
 
-const TEXT_FNS = ['is_digit', 'parse_position', 'position_ticks', 'mncs_host_buffer', 'mncs_host_buffer_reset'];
+const TEXT_FNS = [
+  'is_digit', 'parse_position', 'position_ticks',
+  'beat_to_position', 'format_position_bytes', 'format_position',
+];
 
 async function instantiateText(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!TEXT_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  if (!(exports['memory'] instanceof WebAssembly.Memory)) return false;
-  text = exports as unknown as TextExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<TextExports>(instance.exports, 'scratchtrack.text.v1', TEXT_FNS, {
+    memory: true,
+    helpers: ['mncs_host_buffer', 'mncs_host_buffer_reset'],
+  });
+  if (!bound) return false;
+  text = bound;
   return true;
 }
 
@@ -1686,6 +1855,35 @@ export function wasmTextPositionTicks(
   }
 }
 
+/** Compiled `format_position` (Profile 0.12/0.13 f64 + P-013 sequence-return view). */
+export function wasmTextFormatPosition(beat: number, barLength: number): string | null {
+  if (!text || !Number.isFinite(beat) || !Number.isFinite(barLength) || barLength <= 0) return null;
+  try {
+    const desc = text.format_position(beat, barLength);
+    noteWasmPath('format_position');
+    const bytes = readByteView(text, desc);
+    reclaim(text);
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/** Compiled `format_position_bytes` (sequence-return view). */
+export function wasmTextFormatPositionBytes(bar: number, beat: number, sixth: number): string | null {
+  const a = i64args([bar, beat, sixth]);
+  if (!text || !a || bar < 0 || beat < 0 || sixth < 0) return null;
+  try {
+    const desc = text.format_position_bytes(a[0]!, a[1]!, a[2]!);
+    noteWasmPath('format_position_bytes');
+    const bytes = readByteView(text, desc);
+    reclaim(text);
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* crc (`scratchtrack.crc.v1`): streaming checksum windows              */
 /* ------------------------------------------------------------------ */
@@ -1699,14 +1897,16 @@ interface CrcExports extends HostBufferExports {
 
 let crc: CrcExports | null = null;
 
-const CRC_FNS = ['crc_init', 'crc_update', 'crc_finalize', 'crc_of', 'mncs_host_buffer', 'mncs_host_buffer_reset'];
+const CRC_FNS = ['crc_init', 'crc_update', 'crc_finalize', 'crc_of'];
 
 async function instantiateCrc(bytes: ArrayBuffer): Promise<boolean> {
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const exports = instance.exports as Record<string, unknown>;
-  if (!CRC_FNS.every((k) => typeof exports[k] === 'function')) return false;
-  if (!(exports['memory'] instanceof WebAssembly.Memory)) return false;
-  crc = exports as unknown as CrcExports;
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<CrcExports>(instance.exports, 'scratchtrack.crc.v1', CRC_FNS, {
+    memory: true,
+    helpers: ['mncs_host_buffer', 'mncs_host_buffer_reset'],
+  });
+  if (!bound) return false;
+  crc = bound;
   return true;
 }
 
@@ -1738,13 +1938,13 @@ export function wasmCrcInit(): number | null {
 }
 
 /**
- * Compiled `crc_update` over one <=64-byte window. Null when not loaded
+ * Compiled `crc_update` over one <=1024-byte window. Null when not loaded
  * or the window exceeds the MNCS view bound.
  */
 export function wasmCrcUpdate(state: number, window: Uint8Array): number | null {
   if (!crc) return null;
   if (!Number.isInteger(state) || state < 0) return null;
-  const descriptor = stageView(crc, window);
+  const descriptor = stageView(crc, window, 1024);
   if (descriptor === null) return null;
   try {
     const result = Number(crc.crc_update(BigInt(state), descriptor));
@@ -1769,6 +1969,310 @@ export function wasmCrcFinalize(state: number): number | null {
 }
 
 /* ------------------------------------------------------------------ */
+/* dsp (`scratchtrack.dsp.v1`): binary64 audio parameter math           */
+/* Records cross in canonical name-sorted 8-byte f64 slot order.        */
+/* ------------------------------------------------------------------ */
+
+interface DspExports extends HostBufferExports {
+  midi_to_frequency: (midi: bigint) => number;
+  compression_single_stage: (compression: number) => number;
+  compression_peak_stage: (compression: number) => number;
+  compression_glue_stage: (compression: number) => number;
+  compression_safety_stage: () => number;
+  compression_makeup_gain: (compression: number, multiStage: number) => number;
+  channel_mix_params: (tone: number, reverb: number, volume: number, inputGain: number) => number;
+  playback_window: (bufferDuration: number, offsetSeconds: number, hasDuration: number, durationSeconds: number) => number;
+  synth_voice_params: (oscMix: number, lfoDepth: number, attack: number, sustain: number, release: number, duration: number) => number;
+  drum_velocity: (cell: bigint, quiet: number, humanOffset: number) => number;
+  kick_start_freq: (baseStart: number, punch: number) => number;
+  kick_end_freq: (baseEnd: number, punch: number) => number;
+  snare_filter_freq: (baseHp: number, brightness: number) => number;
+  hat_filter_freq: (baseHp: number, brightness: number) => number;
+}
+
+let dsp: DspExports | null = null;
+
+const DSP_FNS = [
+  'midi_to_frequency', 'compression_single_stage', 'compression_peak_stage',
+  'compression_glue_stage', 'compression_safety_stage', 'compression_makeup_gain',
+  'channel_mix_params', 'playback_window', 'synth_voice_params', 'drum_velocity',
+  'kick_start_freq', 'kick_end_freq', 'snare_filter_freq', 'hat_filter_freq',
+];
+
+async function instantiateDsp(bytes: ArrayBuffer): Promise<boolean> {
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<DspExports>(instance.exports, 'scratchtrack.dsp.v1', DSP_FNS, {
+    memory: true,
+    helpers: ['mncs_host_buffer', 'mncs_host_buffer_reset'],
+  });
+  if (!bound) return false;
+  dsp = bound;
+  return true;
+}
+
+/** Load and instantiate the DSP module from raw bytes (tests, embedding). */
+export async function initDspWasmFromBytes(bytes: ArrayBuffer | Uint8Array): Promise<boolean> {
+  return initModuleFromBytes('dsp', bytes, instantiateDsp);
+}
+
+/** True once the compiled DSP module is instantiated and callable. */
+export function wasmDspReady(): boolean {
+  return dsp !== null;
+}
+
+export interface WasmCompressorStage {
+  threshold: number;
+  knee: number;
+  ratio: number;
+  attack: number;
+  release: number;
+}
+
+export interface WasmChannelMix {
+  toneGain: number;
+  dryGain: number;
+  wetGain: number;
+  delayTime: number;
+  feedbackGain: number;
+  outputGain: number;
+}
+
+export interface WasmPlaybackWindow {
+  offset: number;
+  duration: number;
+}
+
+export interface WasmSynthVoice {
+  gainA: number;
+  gainB: number;
+  lfoGain: number;
+  peak: number;
+  sustain: number;
+  attackEnd: number;
+  decayEnd: number;
+  releaseStart: number;
+  releaseEnd: number;
+  stopAt: number;
+}
+
+function readCompressorStage(ptr: number): WasmCompressorStage {
+  // Canonical name-sorted fields: attack(0), knee(1), ratio(2), release(3), threshold(4).
+  const out: WasmCompressorStage = {
+    attack: readF64(dsp!, ptr, 0),
+    knee: readF64(dsp!, ptr, 1),
+    ratio: readF64(dsp!, ptr, 2),
+    release: readF64(dsp!, ptr, 3),
+    threshold: readF64(dsp!, ptr, 4),
+  };
+  reclaim(dsp!);
+  return out;
+}
+
+export function wasmDspMidiToFrequency(midi: number): number | null {
+  const a = i64args([midi]);
+  if (!dsp || !a) return null;
+  try {
+    const result = dsp.midi_to_frequency(a[0]!);
+    noteWasmPath('midi_to_frequency');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspCompressionSingleStage(compression: number): WasmCompressorStage | null {
+  if (!dsp || !Number.isFinite(compression)) return null;
+  try {
+    const ptr = dsp.compression_single_stage(compression);
+    noteWasmPath('compression_single_stage');
+    return readCompressorStage(ptr);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspCompressionPeakStage(compression: number): WasmCompressorStage | null {
+  if (!dsp || !Number.isFinite(compression)) return null;
+  try {
+    const ptr = dsp.compression_peak_stage(compression);
+    noteWasmPath('compression_peak_stage');
+    return readCompressorStage(ptr);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspCompressionGlueStage(compression: number): WasmCompressorStage | null {
+  if (!dsp || !Number.isFinite(compression)) return null;
+  try {
+    const ptr = dsp.compression_glue_stage(compression);
+    noteWasmPath('compression_glue_stage');
+    return readCompressorStage(ptr);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspCompressionSafetyStage(): WasmCompressorStage | null {
+  if (!dsp) return null;
+  try {
+    const ptr = dsp.compression_safety_stage();
+    noteWasmPath('compression_safety_stage');
+    return readCompressorStage(ptr);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspCompressionMakeupGain(compression: number, multiStage: boolean): number | null {
+  if (!dsp || !Number.isFinite(compression)) return null;
+  try {
+    const result = dsp.compression_makeup_gain(compression, multiStage ? 1 : 0);
+    noteWasmPath('compression_makeup_gain');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspChannelMixParams(
+  tone: number,
+  reverb: number,
+  volume: number,
+  inputGain: number,
+): WasmChannelMix | null {
+  if (!dsp || ![tone, reverb, volume, inputGain].every(Number.isFinite)) return null;
+  try {
+    const ptr = dsp.channel_mix_params(tone, reverb, volume, inputGain);
+    noteWasmPath('channel_mix_params');
+    // Canonical name-sorted: delay_time(0), dry_gain(1), feedback_gain(2), output_gain(3), tone_gain(4), wet_gain(5).
+    const out: WasmChannelMix = {
+      delayTime: readF64(dsp, ptr, 0),
+      dryGain: readF64(dsp, ptr, 1),
+      feedbackGain: readF64(dsp, ptr, 2),
+      outputGain: readF64(dsp, ptr, 3),
+      toneGain: readF64(dsp, ptr, 4),
+      wetGain: readF64(dsp, ptr, 5),
+    };
+    reclaim(dsp);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspPlaybackWindow(
+  bufferDuration: number,
+  offsetSeconds: number,
+  hasDuration: boolean,
+  durationSeconds: number,
+): WasmPlaybackWindow | null {
+  if (!dsp || ![bufferDuration, offsetSeconds, durationSeconds].every(Number.isFinite)) return null;
+  try {
+    const ptr = dsp.playback_window(bufferDuration, offsetSeconds, hasDuration ? 1 : 0, durationSeconds);
+    noteWasmPath('playback_window');
+    // Canonical name-sorted: duration(0), offset(1).
+    const out: WasmPlaybackWindow = {
+      duration: readF64(dsp, ptr, 0),
+      offset: readF64(dsp, ptr, 1),
+    };
+    reclaim(dsp);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspSynthVoiceParams(
+  oscMix: number,
+  lfoDepth: number,
+  attack: number,
+  sustain: number,
+  release: number,
+  duration: number,
+): WasmSynthVoice | null {
+  if (!dsp || ![oscMix, lfoDepth, attack, sustain, release, duration].every(Number.isFinite)) return null;
+  try {
+    const ptr = dsp.synth_voice_params(oscMix, lfoDepth, attack, sustain, release, duration);
+    noteWasmPath('synth_voice_params');
+    // Canonical name-sorted: attack_end(0), decay_end(1), gain_a(2), gain_b(3),
+    // lfo_gain(4), peak(5), release_end(6), release_start(7), stop_at(8), sustain(9).
+    const out: WasmSynthVoice = {
+      attackEnd: readF64(dsp, ptr, 0),
+      decayEnd: readF64(dsp, ptr, 1),
+      gainA: readF64(dsp, ptr, 2),
+      gainB: readF64(dsp, ptr, 3),
+      lfoGain: readF64(dsp, ptr, 4),
+      peak: readF64(dsp, ptr, 5),
+      releaseEnd: readF64(dsp, ptr, 6),
+      releaseStart: readF64(dsp, ptr, 7),
+      stopAt: readF64(dsp, ptr, 8),
+      sustain: readF64(dsp, ptr, 9),
+    };
+    reclaim(dsp);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspDrumVelocity(cell: number, quiet: number, humanOffset: number): number | null {
+  const a = i64args([cell]);
+  if (!dsp || !a || !Number.isFinite(quiet) || !Number.isFinite(humanOffset)) return null;
+  try {
+    const result = dsp.drum_velocity(a[0]!, quiet, humanOffset);
+    noteWasmPath('drum_velocity');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspKickStartFreq(baseStart: number, punch: number): number | null {
+  if (!dsp || !Number.isFinite(baseStart) || !Number.isFinite(punch)) return null;
+  try {
+    const result = dsp.kick_start_freq(baseStart, punch);
+    noteWasmPath('kick_start_freq');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspKickEndFreq(baseEnd: number, punch: number): number | null {
+  if (!dsp || !Number.isFinite(baseEnd) || !Number.isFinite(punch)) return null;
+  try {
+    const result = dsp.kick_end_freq(baseEnd, punch);
+    noteWasmPath('kick_end_freq');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspSnareFilterFreq(baseHp: number, brightness: number): number | null {
+  if (!dsp || !Number.isFinite(baseHp) || !Number.isFinite(brightness)) return null;
+  try {
+    const result = dsp.snare_filter_freq(baseHp, brightness);
+    noteWasmPath('snare_filter_freq');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmDspHatFilterFreq(baseHp: number, brightness: number): number | null {
+  if (!dsp || !Number.isFinite(baseHp) || !Number.isFinite(brightness)) return null;
+  try {
+    const result = dsp.hat_filter_freq(baseHp, brightness);
+    noteWasmPath('hat_filter_freq');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Generic init machinery: fetch, digest-verify, per-module states      */
 /* ------------------------------------------------------------------ */
 
@@ -1783,6 +2287,7 @@ const CLEARERS: Record<MncsModuleName, ClearModule> = {
   pack: (v) => { pack = v; },
   text: (v) => { text = v; },
   crc: (v) => { crc = v; },
+  dsp: (v) => { dsp = v; },
 };
 
 function toBytes(bytes: ArrayBuffer | Uint8Array): ArrayBuffer {
@@ -1869,6 +2374,7 @@ const INSTANTIATORS: Record<MncsModuleName, (raw: ArrayBuffer) => Promise<boolea
   pack: instantiatePack,
   text: instantiateText,
   crc: instantiateCrc,
+  dsp: instantiateDsp,
 };
 
 /**
@@ -1917,7 +2423,7 @@ export async function initMncsModule(name: MncsModuleName, opts?: { retry?: bool
  * module (the original authority path) is ready.
  */
 export async function initMncsWasm(): Promise<boolean> {
-  const names: MncsModuleName[] = ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc'];
+  const names: MncsModuleName[] = ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp'];
   const results = await Promise.all(names.map((name) => initMncsModule(name)));
   return results[0] === true;
 }
@@ -1930,7 +2436,7 @@ export async function initMncsWasm(): Promise<boolean> {
  */
 export function unloadMncsModules(): void {
   meter = null; arrange = null; migrate = null; geometry = null;
-  wav = null; pack = null; text = null; crc = null;
-  const names: MncsModuleName[] = ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc'];
+  wav = null; pack = null; text = null; crc = null; dsp = null;
+  const names: MncsModuleName[] = ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp'];
   for (const name of names) setState(name, 'unloaded');
 }

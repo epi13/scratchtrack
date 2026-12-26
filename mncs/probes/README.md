@@ -20,12 +20,19 @@ and the real ScratchTrack module it unlocks can be written for real.
 
 ## Expected-failure reproducers
 
-| Probe | Refusal stage (observed) | Ledger | ScratchTrack code unlocked |
+| Probe | Refusal stage (observed on `6b66be3`) | Ledger | ScratchTrack code unlocked |
 |---|---|---|---|
-| `dsp_float_ops.mncs` | parse: `f64` type / float literals rejected (`MNP064` etc.); inventories midi-freq, exp, tanh, pan-trig, sqrt workloads with precision needs | P-001 (+P-008 trig) | `audio.ts` DSP, compressor, waveform peaks, drum orbits |
-| `crc32_u32_attempt.mncs` | type-check: u32 shift/XOR refused (`MNE115`, `MNE103`) | P-009 | native-speed CRC32, WAV RIFF math |
-| `crc_u64_attempt.mncs` | type-check: `^` on u64 refused (`MNE115/117/119`); `>>` and `%` on u64 are fine — the gap is exactly integer XOR/AND/OR | P-009 | same as above; routed around by `mncs/crc.mncs` per-bit arithmetic |
-| `subtype_attempt.mncs` | type-check: `[byte; 44]` does not coerce to `[byte; up_to 64]` (`MNE133`) | P-010 | shared `le.mncs` readers across wav/pack windows |
+| `dsp_float_ops.mncs` | `f64` + `sin`/`cos` landed in Profile 0.12 (see `mncs/dsp.mncs`, `mncs/geometry.mncs`); transcendental intrinsics `pow`/`exp`/`tanh`/`sqrt` remain refused (`MNE131` under Profile 0.13) | P-001b | `audio.ts` `softClipCurve` (`tanh`), direct `pow`/`exp`/`sqrt` DSP |
+
+## Newly closed reproducers (now elaborating / passing on `6b66be3`)
+
+| Probe | Historical refusal | Current status | ScratchTrack code unlocked |
+|---|---|---|---|
+| `crc32_u32_attempt.mncs` | `MNE115`/`MNE103` (u32 shift/XOR) | **CLOSED** (elaborates, fingerprint emitted) | `mncs/crc.mncs` native bitwise 256-entry table (3.95× faster V8 throughput) |
+| `crc_u64_attempt.mncs` | `MNE115/117/119` (u64 XOR) | **CLOSED** (elaborates, 0 diagnostics) | same as above |
+| `subtype_attempt.mncs` | `MNE133` (`[byte; 44]` ≠ `[byte; up_to 64]`) | **CLOSED** (elaborates) | shared `mncs/le.mncs` deduplicating 6 LE readers across `wav`/`pack` |
+| `textprod_slice_attempt.mncs` | FAIL on portable-wasm (`[48,0]`/`[55,0]`) | **CLOSED** (2/2 `expectation_met: true`) | `mncs/text.mncs` `format_position` returning `[byte; up_to 9]` |
+| `events_import_attempt.mncs` | `MNE105`/`MNE161` under Profile 0.6 | **CLOSED** under Profile 0.9+ (`use ... as alias; alias.Type`) | cross-module nominal vocabularies |
 
 Refusal probes have no corpus: refusal happens before execution.
 `bitwise_u64_attempt.mncs` is the exception that proves the routing:

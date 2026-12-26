@@ -1,0 +1,27 @@
+mncs 0.13;
+
+// scratchtrack.le.v1 — shared little-endian integer readers over bounded
+// byte views.
+//
+// Unlocked by P-009 (native integer bitwise shifts/OR) and P-010
+// (exact-to-bounded-view subtyping: `[byte; 44]`, `[byte; 46]`, and
+// `[byte; 22]` all coerce to `[byte; up_to 64]` at call boundaries).
+// Replaces six duplicated fixed-width readers across `wav.mncs` and
+// `pack.mncs`.
+module scratchtrack.le;
+
+// Little-endian unsigned 16-bit integer at `offset` within a bounded byte view.
+fn le_u16(window: [byte; up_to 64], offset: u64) -> (result: u16) {
+    let lo: u32 = window[offset] as u32;
+    let hi: u32 = window[offset +% 1] as u32;
+    return (lo | (hi << 8)) as u16;
+}
+
+// Little-endian unsigned 32-bit integer at `offset` within a bounded byte view.
+fn le_u32(window: [byte; up_to 64], offset: u64) -> (result: u32) {
+    let b0: u32 = window[offset] as u32;
+    let b1: u32 = window[offset +% 1] as u32;
+    let b2: u32 = window[offset +% 2] as u32;
+    let b3: u32 = window[offset +% 3] as u32;
+    return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+}

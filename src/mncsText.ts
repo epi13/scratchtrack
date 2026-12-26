@@ -21,7 +21,12 @@
  * digit/dot inputs behave identically, exactly.
  */
 
-import { wasmFirst, wasmTextParsePosition, wasmTextPositionTicks } from './mncsWasm';
+import {
+  wasmFirst,
+  wasmTextFormatPosition,
+  wasmTextParsePosition,
+  wasmTextPositionTicks,
+} from './mncsWasm';
 
 /** Strict position parts: mirrors MNCS record `Position` (valid only). */
 export interface PositionParts {
@@ -93,5 +98,25 @@ export function mncsPositionTicks(bar: number, beat: number, sixth: number, barT
     const cap = 64 * 24 + barTicks;
     if (ticks > cap) return -1;
     return Math.min(64 * 24, ticks);
+  });
+}
+
+/**
+ * MNCS `format_position`: format a beat position under `barLength` beats
+ * per bar as `bar.beat` or `bar.beat.sixteenth`. Executes compiled
+ * `format_position` WASM-first (P-013 sequence-return view) with the
+ * conformance-pinned fallback below.
+ */
+export function mncsFormatPosition(beat: number, barLength: number): string {
+  const safe = Number.isFinite(beat) ? Math.max(0, beat) : 0;
+  return wasmFirst('format_position', wasmTextFormatPosition(safe, barLength), () => {
+    const bar = Math.floor(safe / barLength) + 1;
+    let within = safe - (bar - 1) * barLength;
+    if (within >= barLength - 1e-6) within = 0;
+    const wholeBeat = Math.floor(within) + 1;
+    const fraction = within - Math.floor(wholeBeat - 1);
+    const sixteenth = Math.round(fraction * 4);
+    if (fraction > 0.001 && sixteenth > 0 && sixteenth < 4) return `${bar}.${wholeBeat}.${sixteenth}`;
+    return `${bar}.${wholeBeat}`;
   });
 }

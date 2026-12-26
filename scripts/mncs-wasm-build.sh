@@ -17,6 +17,14 @@ OUT="${MNCS_WASM_OUT:-$ROOT/public/mncs}"
 WORK="$(mktemp -d)"
 mkdir -p "$OUT"
 
+run_mncs() {
+  if [ -n "${MNCS_BIN:-}" ] && [ -x "$MNCS_BIN" ]; then
+    (cd "$MNCS_DIR" && "$MNCS_BIN" "$@")
+  else
+    (cd "$MNCS_DIR" && cargo run -q -p mncs-cli -- "$@")
+  fi
+}
+
 # name|mncs-module|function|json-arguments
 MODULES=(
   "meter|scratchtrack.meter.v1|ticks_per_beat|[]"
@@ -27,6 +35,7 @@ MODULES=(
   "pack|scratchtrack.pack.v1|eocd_size|[]"
   "text|scratchtrack.text.v1|is_digit|[{\"byte\":{\"value\":55}}]"
   "crc|scratchtrack.crc.v1|crc_of|[{\"sequence\":{\"values\":[{\"byte\":{\"value\":49}},{\"byte\":{\"value\":50}},{\"byte\":{\"value\":51}}]}}]"
+  "dsp|scratchtrack.dsp.v1|midi_to_frequency|[{\"integer\":{\"value\":69,\"type\":{\"bits\":64,\"signed\":true}}}]"
 )
 
 COMPILER_REV="$(git -C "$MNCS_DIR" rev-parse HEAD)"
@@ -39,12 +48,12 @@ for spec in "${MODULES[@]}"; do
 import json, sys
 out, module, func, args = sys.argv[1], sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
 json.dump({"schema_version": "0.1", "name": "build", "cases": [
-  {"id": "build", "request": {"schema_version": "0.1", "step_budget": 256,
+  {"id": "build", "request": {"schema_version": "0.1", "step_budget": 100000,
    "target": {"module": module, "function": func}, "arguments": args}}]}, open(out, "w"))
 EOF
-  (cd "$MNCS_DIR" && cargo run -q -p mncs-cli -- experiment run \
+  run_mncs experiment run \
     "$src" --backend portable-wasm --corpus "$WORK/$name-build-corpus.json" \
-    --output-dir "$WORK/$name" > /dev/null)
+    --output-dir "$WORK/$name" > /dev/null
   cp "$WORK/$name/artifact.wasm_module" "$OUT/$name.wasm"
   source_sha="$(sha256sum "$src" | cut -d' ' -f1)"
   artifact_sha="$(sha256sum "$OUT/$name.wasm" | cut -d' ' -f1)"

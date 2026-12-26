@@ -1,13 +1,13 @@
-mncs 0.8;
+mncs 0.13;
 
-// scratchtrack.text.v1 — exact integer position-text parsing.
+// scratchtrack.text.v1 — exact position-text parsing AND formatting.
 //
-// Machine-native parse direction for ScratchTrack's `bar.beat.sixteenth`
-// position strings. The host encodes text to bytes (TextEncoder) and owns
-// all text *production* (`formatPosition`, note names, labels): MNCS has
-// no owned/bounded text value type yet, so formatting cannot cross — see
-// docs/mncs-pressure.md P-002. Parsing crosses as `[byte; up_to 64] and
-// returns a `Position` record with an explicit validity flag.
+// Machine-native parse AND format directions for ScratchTrack's
+// `bar.beat.sixteenth` position strings. Parsing crosses as
+// `[byte; up_to 64]` -> `Position`; formatting crosses as
+// `(beat: f64, bar_length: f64)` -> `[byte; up_to 16]` (unlocked by
+// Profile 0.12/0.13 `f64` and the P-013 sequence-return view fix,
+// marshalled via Host ABI v1 section 6).
 //
 // The rule mirrors `parsePosition` part-for-part: 1..3 dot-separated
 // parts, empty parts contribute 0 (mirroring `Number('') === 0`), missing
@@ -145,4 +145,57 @@ fn finish_valid(state: PState) -> (result: Position) {
         return Position { bar: state.first, beat: state.current, sixth: 0, valid: true };
     }
     return Position { bar: state.first, beat: state.second, sixth: state.current, valid: true };
+}
+
+// ---- Position formatting (Profile 0.12/0.13 f64 + P-013 view return) ----
+
+// Decompose a quarter-note beat position under `bar_length` beats per bar
+// into 1-based bar, 1-based whole beat, and optional sixteenth (1..3, or 0
+// when omitted). Mirrors `formatPosition` in `src/music.ts` including the
+// `1e-6` bar-boundary dust guard.
+fn beat_to_position(beat: f64, bar_length: f64) -> (result: Position) {
+    let safe: f64 = match beat < 0.0 { true => 0.0, false => beat };
+    let bar_idx: u64 = (safe / bar_length) as u64;
+    let bar: u64 = bar_idx +% 1;
+    let within_raw: f64 = safe - (bar_idx as f64) * bar_length;
+    let within: f64 = match within_raw >= bar_length - 0.000001 {
+        true => 0.0,
+        false => within_raw,
+    };
+    let whole_idx: u64 = within as u64;
+    let whole_beat: u64 = whole_idx +% 1;
+    let fraction: f64 = within - (whole_idx as f64);
+    let sixteenth: u64 = (fraction * 4.0 + 0.5) as u64;
+    let show_sixth: bool = fraction > 0.001 && sixteenth > 0 && sixteenth < 4;
+    let sixth: u64 = select(show_sixth, sixteenth, 0);
+    return Position { bar: bar, beat: whole_beat, sixth: sixth, valid: true };
+}
+
+// Format (bar, beat, sixth) into ASCII bytes `bar.beat` or `bar.beat.sixth`.
+// Supports bars 0..9999, beats 0..99, sixteenths 0..3 (at most 9 bytes).
+fn format_position_bytes(bar: u64, beat: u64, sixth: u64) -> (result: [byte; up_to 9]) {
+    let d3: byte = (((bar / 1000) % 10) +% 48) as byte;
+    let d2: byte = (((bar / 100) % 10) +% 48) as byte;
+    let d1: byte = (((bar / 10) % 10) +% 48) as byte;
+    let d0: byte = ((bar % 10) +% 48) as byte;
+    let start: u64 = select(bar >= 1000, 0, select(bar >= 100, 1, select(bar >= 10, 2, 3)));
+    let s0: byte = ((sixth % 10) +% 48) as byte;
+    let has_sixth: bool = sixth > 0 && sixth < 4;
+    if beat >= 10 {
+        let b1: byte = (((beat / 10) % 10) +% 48) as byte;
+        let b0: byte = ((beat % 10) +% 48) as byte;
+        let buf: [byte; 9] = [d3, d2, d1, d0, 46, b1, b0, 46, s0];
+        let end: u64 = select(has_sixth, 9, 7);
+        return buf[start..end];
+    }
+    let b0: byte = ((beat % 10) +% 48) as byte;
+    let buf: [byte; 9] = [d3, d2, d1, d0, 46, b0, 46, s0, 48];
+    let end: u64 = select(has_sixth, 8, 6);
+    return buf[start..end];
+}
+
+// End-to-end position formatting: beat + bar_length -> ASCII byte view.
+fn format_position(beat: f64, bar_length: f64) -> (result: [byte; up_to 9]) {
+    let pos: Position = beat_to_position(beat, bar_length);
+    return format_position_bytes(pos.bar, pos.beat, pos.sixth);
 }

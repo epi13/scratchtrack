@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AudioPlaybackError, decodeAudioBlob } from './audio';
-import { mncsBucketBounds, mncsBucketStride } from './mncsGeometry';
+import { mncsBucketBounds, mncsBucketStride, mncsWaveformLineHeight, mncsWaveformLineX } from './mncsGeometry';
 import { loadAudioBlob } from './store';
 import type { Scratch } from './types';
 
@@ -62,8 +62,8 @@ export default function WaveformDisplay({ scratch }: { scratch?: Scratch }) {
   }, [scratch?.audioBlobId]);
 
   const lines = useMemo(() => peaks.map((peak, index) => {
-    const x = (index / Math.max(1, peaks.length - 1)) * 100;
-    const height = Math.max(1.2, peak * 15.5);
+    const x = mncsWaveformLineX(index, peaks.length);
+    const height = mncsWaveformLineHeight(peak);
     return <line key={index} x1={x} x2={x} y1={18 - height} y2={18 + height} />;
   }), [peaks]);
 

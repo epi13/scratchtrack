@@ -1,4 +1,4 @@
-mncs 0.8;
+mncs 0.13;
 
 // scratchtrack.geometry.v1 — exact integer visual/interaction kernels.
 //
@@ -149,4 +149,37 @@ fn bucket_bounds(length: i64, bucket: i64, count: i64) -> (result: Bounds) {
 fn bucket_stride(start: i64, end: i64) -> (result: i64) {
     let stride: i64 = (end -% start) / 90;
     return select(stride < 1, 1, stride);
+}
+
+// ---- Continuous geometry (Profile 0.12/0.13 f64 + sin/cos, P-008) ----
+
+// Drum-orbit step angle: (step / max(1, steps_per_bar)) * 2*pi - pi/2.
+fn orbit_angle(step: i64, steps_per_bar: i64) -> (result: f64) {
+    let denom: i64 = select(steps_per_bar < 1, 1, steps_per_bar);
+    return ((step as f64) / (denom as f64)) * 6.283185307179586 - 1.5707963267948966;
+}
+
+// Drum-orbit X coordinate for a step around (center, center) at `radius`.
+fn orbit_x(step: i64, steps_per_bar: i64, center: f64, radius: f64) -> (result: f64) {
+    return center + cos(orbit_angle(step, steps_per_bar)) * radius;
+}
+
+// Drum-orbit Y coordinate for a step around (center, center) at `radius`.
+fn orbit_y(step: i64, steps_per_bar: i64, center: f64, radius: f64) -> (result: f64) {
+    return center + sin(orbit_angle(step, steps_per_bar)) * radius;
+}
+
+// Waveform SVG x coordinate in 0..100 for bucket `index` of `count`.
+fn waveform_line_x(index: i64, count: i64) -> (result: f64) {
+    let denom: i64 = select(count <= 1, 1, count -% 1);
+    return ((index as f64) / (denom as f64)) * 100.0;
+}
+
+// Waveform SVG half-height clamped to minimum visibility (1.2).
+fn waveform_line_height(peak: f64) -> (result: f64) {
+    let h: f64 = peak * 15.5;
+    if h < 1.2 {
+        return 1.2;
+    }
+    return h;
 }

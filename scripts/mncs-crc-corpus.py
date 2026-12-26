@@ -48,6 +48,8 @@ vectors = [
     ("quick-fox", b"The quick brown fox jumps over the lazy dog"),
     ("binary", bytes(range(64))),
     ("eocd-window", b"PK\x05\x06" + bytes(18)),
+    ("window-256", bytes(range(256))),
+    ("window-1024", bytes((i * 31) & 0xFF for i in range(1024))),
 ]
 for case_id, data in vectors:
     cases.append(case("crc-" + case_id, (CRC, "crc_of"), [seq(data)], zlib.crc32(data)))

@@ -127,11 +127,6 @@ CASES = [
     case("eocd-size", "eocd_central_size", [seq22(EOCD)], U32(116)),
     case("eocd-offset", "eocd_central_offset", [seq22(EOCD)], U32(284)),
     case("eocd-fixed", "eocd_size", [], U64(22)),
-    # Readers
-    case("le16", "le16_46", [seq46(LOCAL), I(26, 64, False)], U16(12)),
-    case("le32", "le32_46", [seq46(LOCAL), I(22, 64, False)], U32(100)),
-    case("le16-eocd", "le16_22", [seq22(EOCD), I(10, 64, False)], U16(2)),
-    case("le32-eocd", "le32_22", [seq22(EOCD), I(12, 64, False)], U32(116)),
 ]
 
 doc = {"schema_version": "0.1", "name": "scratchtrack-pack-kernels", "cases": CASES}

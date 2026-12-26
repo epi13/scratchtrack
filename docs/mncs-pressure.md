@@ -878,3 +878,82 @@ Extra High campaign. Do not implement here.
     guarded divisions this campaign banked). Verify by
     flipping the banked UNKNOWNs to PASS with no source
     changes.
+
+---
+
+# CONTINUATION CAMPAIGN (2026-12, toolchain `6b66be3` on `mncs-language` `fix/wasm-mvp-opcodes`)
+
+## Re-verification of historical blockers against `mncs-language` (`f315244` → `6b66be3`)
+
+Re-running every pinned pressure probe against current `mncs-language`
+established that **seven** historical blockers had landed upstream across
+Profiles 0.9–0.19:
+
+- **P-009** (native integer bitwise `^`/`&`/`|`/`<<`/`>>` + raised sequence ceiling 1024/4096): **CLOSED** (`crc32_u32_attempt.mncs` and `crc_u64_attempt.mncs` elaborate cleanly).
+- **P-010** (exact→bounded-view subtyping `[byte; N]` → `[byte; up_to 64]`): **CLOSED** (`subtype_attempt.mncs` elaborates cleanly).
+- **P-011** (published Host ABI v1): **CLOSED** (`spec/host-abi.md` + `mncs abi` `host_abi_version: "1"`).
+- **P-012** (two-level nested iteration): **CLOSED** (Profile 0.11+).
+- **P-013** (sequence-return view marshalling): **CLOSED** (`textprod_slice_attempt.mncs` returns `[48, 55]` and `[55, 46]`, 2/2 `expectation_met: true`).
+- **P-014** (imported nominal types): **CLOSED** (Profile 0.9+ `use ... as alias; alias.Type`).
+- **P-008** (trig intrinsics `sin`/`cos` + binary64 `f64`): **CLOSED** (Profile 0.12+).
+- **P-001** (float DSP): **PARTIALLY CLOSED** (`f64` arithmetic, conversions, `neg`, `sin`/`cos` landed; transcendental intrinsics `pow`/`exp`/`tanh`/`sqrt` remain open — narrowed to P-001b).
+
+## New upstream compiler bugs discovered & fixed (P-015)
+
+Real V8 WebAssembly validation (`new WebAssembly.Module(bytes)`) of
+Profile 0.12/0.13 modules caught **two** upstream `mncs-codegen` bugs
+that had passed `mncs-language`'s internal untyped interpreter:
+
+1. **P-015a (`crates/mncs-codegen/src/wasm.rs`, commit `ddab1e0`)**:
+   Eight WebAssembly 1.0 binary opcodes were mis-encoded (and identically
+   mis-decoded by the internal interpreter): `I32ShrS` (`0x78`→`0x75`),
+   `F64Neg` (`0x8c`→`0x9a`), `F64ConvertI32S/U` (`0xb0`/`0xb1`→`0xb7`/`0xb8`),
+   `F64ConvertI64S/U` (`0xb2`/`0xb3`→`0xb9`/`0xba`), and
+   `I64TruncF64S/U` (`0xae`/`0xaf`→`0xb0`/`0xb1`). Fixed with regression
+   test `spec_opcodes_for_f64_conversions_neg_and_i32_shr_s`.
+2. **P-015b (`crates/mncs-codegen/src/lower.rs`, commit `6b66be3`)**:
+   `RecordConstruct`, `RecordProject`, `FinitePayloadProject`,
+   `SequenceReplace`, `SequenceCopy`, `store_instr`, and
+   `store_element_width` emitted `i64.load`/`i64.store` for `ValType::F64`
+   slots, which V8 rejects with `i64.store expected i64, found f64`.
+   Fixed to emit `f64.load`/`f64.store`.
+
+## Delivered this campaign
+
+- **D-010 — Upstream WASM MVP codegen fixes (`ddab1e0`, `6b66be3`)**:
+  Unblocked real V8/Chromium execution of every Profile 0.12/0.13 module
+  using `f64` conversions, `f64` records, `f64.neg`, and `i32.shr_s`.
+- **D-011 — Native bitwise 256-entry CRC32 (`mncs/crc.mncs`, Profile 0.13)**:
+  Replaced the ~14k-steps/byte per-bit loop and 64-byte window with a
+  256-entry `u32` IEEE 802.3 table, native `^`/`&`/`>>`, and 1024-byte
+  windows. Measured real V8 WASM throughput on 64 KiB:
+  **36.34 ms (1.72 MiB/s) → 9.19 ms (6.80 MiB/s)** (**3.95× faster**,
+  16× fewer boundary crossings).
+- **D-012 — Shared little-endian module (`mncs/le.mncs`, Profile 0.13)**:
+  Deduplicated six fixed-width LE readers across `mncs/wav.mncs` and
+  `mncs/pack.mncs` via `use scratchtrack.le as le;` + P-010 view
+  subtyping. First cross-module product dependency edge in ScratchTrack.
+- **D-013 — Position formatting & meter kernel wiring (`mncs/text.mncs`, `src/music.ts`)**:
+  Added `beat_to_position`, `format_position_bytes`, and `format_position`
+  returning `[byte; up_to 9]` via Host ABI v1 section 6 (`readByteView`).
+  Wired `music.ts` `formatPosition`, `noteName` (`pitch_class`/`octave_of`),
+  and `padMidi` (`pad_midi`) to MNCS WASM-first.
+- **D-014 — Audio DSP parameter module (`mncs/dsp.mncs`, `src/mncsDsp.ts`, `src/audio.ts`)**:
+  9th production WASM artifact (`dsp.wasm`, 9,430 bytes, zero imports).
+  Owns 12-TET `midi_to_frequency`, single-stage and 3-stage compression
+  stage parameters + makeup gain, channel mix & playback window clamping,
+  synth voice gain/envelope scheduling, and drum velocity/filter/pitch
+  math. Corpus: 26/26 agree across both backends + live V8 + Chromium E2E.
+- **D-015 — Continuous drum-orbit & waveform SVG geometry (`mncs/geometry.mncs`, `DrumGeometry.tsx`, `WaveformDisplay.tsx`)**:
+  Added `orbit_x`/`orbit_y` (Profile 0.12 `cos`/`sin`) and
+  `waveform_line_x`/`waveform_line_height` to `geometry.wasm` (imports
+  `mncs.sin`/`mncs.cos`). Corpus: 62/62 agree across both backends +
+  live V8 + Chromium E2E.
+
+## Remaining open blockers
+
+- **P-001b**: Transcendental float intrinsics (`pow`, `exp`, `tanh`, `sqrt`) — blocks `audio.ts` `softClipCurve` (`tanh`) and direct `pow`/`exp`/`sqrt` DSP.
+- **P-002**: Owned bounded text values (note/scale labels, JSON keys; `formatPosition` now crosses via `[byte; up_to 9]` view returns).
+- **P-003**: Range/provenance obligation discharge (`CMP301` obligations remain `UNKNOWN` on guarded divisions and finite-float checks).
+- **P-004**: Browser async/effect capabilities (`store.ts`, `drive.ts`, `capture.ts`).
+- **P-007**: Sub-tick beat editing in `App.tsx` (product policy: preserve fractional beat precision).

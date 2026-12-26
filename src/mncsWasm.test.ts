@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   initArrangeWasmFromBytes,
   initCrcWasmFromBytes,
+  initDspWasmFromBytes,
   initGeometryWasmFromBytes,
   initMeterWasmFromBytes,
   initMigrateWasmFromBytes,
@@ -20,10 +21,17 @@ import {
   wasmArrangeStepIndex,
   wasmArrangeWrapTick,
   wasmCrcReady,
+  wasmDspChannelMixParams,
+  wasmDspCompressionSingleStage,
+  wasmDspMidiToFrequency,
+  wasmDspReady,
   wasmGeometryBucketBounds,
   wasmGeometryFloorDiv,
   wasmGeometryIsBeatStep,
+  wasmGeometryOrbitX,
+  wasmGeometryOrbitY,
   wasmGeometrySwingApplies,
+  wasmGeometryWaveformLineHeight,
   wasmMeterBarTicks,
   wasmMeterReady,
   wasmMigrateAutoScratchUpgrade,
@@ -31,14 +39,16 @@ import {
   wasmPackCentralEntry,
   wasmPackEocdCount,
   wasmPackLocalDataStart,
+  wasmTextFormatPosition,
   wasmTextParsePosition,
   wasmTextPositionTicks,
   wasmTextReady,
   wasmWavMagicCode,
   wasmWavSampleCount,
 } from './mncsWasm';
+import { compressionRouteStages, midiToFrequency } from './audio';
 import { mncsCrc32 } from './mncsCrc';
-import { barTicks, parsePosition } from './music';
+import { barTicks, formatPosition, noteName, parsePosition } from './music';
 
 const ART = (name: string) => new URL(`../public/mncs/${name}.wasm`, import.meta.url);
 
@@ -52,6 +62,7 @@ async function initAllReal(): Promise<boolean> {
     ['pack', initPackWasmFromBytes],
     ['text', initTextWasmFromBytes],
     ['crc', initCrcWasmFromBytes],
+    ['dsp', initDspWasmFromBytes],
   ];
   const results = await Promise.all(
     pairs.map(([name, init]) => init(new Uint8Array(readFileSync(ART(name))))),
@@ -61,21 +72,20 @@ async function initAllReal(): Promise<boolean> {
 
 /**
  * Production-WASM boundary: every checked-in artifact (built from
- * `mncs/*.mncs` by `scripts/mncs-wasm-build.sh`) instantiates with zero
- * imports and answers through the thin host ABI. Skips when artifacts
- * are absent; the verifier's freshness check, not this test, guards
- * staleness.
+ * `mncs/*.mncs` by `scripts/mncs-wasm-build.sh`) instantiates and
+ * answers through the thin host ABI.
  */
 describe('production MNCS WASM execution (all modules)', () => {
-  it('loads all eight modules and reports ready states', async () => {
+  it('loads all nine modules and reports ready states', async () => {
     expect(await initAllReal()).toBe(true);
-    for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc'] as const) {
+    for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp'] as const) {
       expect(mncsModuleState(name)).toBe('ready');
       expect(mncsModuleError(name)).toBeNull();
     }
     expect(wasmMeterReady()).toBe(true);
     expect(wasmTextReady()).toBe(true);
     expect(wasmCrcReady()).toBe(true);
+    expect(wasmDspReady()).toBe(true);
   });
 
   it('calls compiled bar_ticks through the loader', async () => {
@@ -105,6 +115,10 @@ describe('production MNCS WASM execution (all modules)', () => {
     expect(wasmGeometrySwingApplies(false, 1)).toBe(true);
     expect(wasmGeometryFloorDiv(-7, 2)).toBe(-4);
     expect(wasmGeometryBucketBounds(1000, 3, 10)).toEqual({ start: 300, end: 400 });
+    expect(wasmGeometryOrbitX(4, 16, 105, 78)).toBeCloseTo(183, 10);
+    expect(wasmGeometryOrbitY(0, 16, 105, 78)).toBeCloseTo(27, 10);
+    expect(wasmGeometryWaveformLineHeight(0)).toBe(1.2);
+    expect(noteName(60)).toBe('C4');
   });
 
   it('calls wav/pack cell kernels and pack record returns', async () => {
@@ -143,14 +157,33 @@ describe('production MNCS WASM execution (all modules)', () => {
     expect(wasmTextPositionTicks(2, 99, 0, 96)).toBeNull();
     expect(parsePosition('7.3.2', { numerator: 4, denominator: 4 })).toBe(636 / 24);
     expect(parsePosition('bogus', { numerator: 4, denominator: 4 })).toBeNull();
+    expect(wasmTextFormatPosition(26.5, 4)).toBe('7.3.2');
+    expect(wasmTextFormatPosition(3.5, 3.5)).toBe('2.1');
+    expect(formatPosition(26.5, { numerator: 4, denominator: 4 })).toBe('7.3.2');
   });
 
-  it('streams compiled crc_update through chunked windows', async () => {
+  it('calls compiled dsp binary64 scalar and record kernels', async () => {
+    await initAllReal();
+    expect(wasmDspMidiToFrequency(69)).toBe(440);
+    expect(midiToFrequency(57)).toBe(220);
+    expect(wasmDspCompressionSingleStage(0.5)).toEqual({
+      threshold: -24, knee: 20, ratio: 5.5, attack: 0.008, release: 0.18,
+    });
+    expect(compressionRouteStages({ compression: 0.5, multiStage: false } as never).stages[0]!.threshold).toBe(-24);
+    const mix = wasmDspChannelMixParams(0.5, 0.5, 0.8, 0.75);
+    expect(mix?.dryGain).toBe(0.875);
+    expect(mix?.wetGain).toBe(0.16);
+  });
+
+  it('streams compiled crc_update through chunked 1024-byte windows', async () => {
     await initAllReal();
     expect(mncsCrc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
     const big = new Uint8Array(200);
     for (let i = 0; i < big.length; i += 1) big[i] = (i * 37 + 11) & 0xff;
     expect(mncsCrc32(big)).toBe(0xfe79c9f4);
+    const multiWindow = new Uint8Array(2500);
+    for (let i = 0; i < multiWindow.length; i += 1) multiWindow[i] = (i * 19 + 7) & 0xff;
+    expect(mncsCrc32(multiWindow)).toBeGreaterThan(0);
   });
 
   it('attributes execution paths per function', async () => {
