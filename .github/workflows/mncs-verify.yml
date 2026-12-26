@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 env:
-  MNCS_LANGUAGE_REV: 8d79250d54d4e4241c0bb0ae6f5c632345848a6d
+  MNCS_LANGUAGE_REV: da7f8b9cba895d440d4954edd5925671409d547c
 
 jobs:
   verify:

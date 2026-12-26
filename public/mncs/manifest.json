@@ -2,7 +2,7 @@
  "schema_version": "scratchtrack.mncs-wasm-manifest/1",
  "compiler": {
   "repository": "epi13/mncs-language",
-  "revision": "6b66be3db561a2a351ae38943cab9076ff72ad9a",
+  "revision": "da7f8b9cba895d440d4954edd5925671409d547c",
   "backend": "portable-wasm"
  },
  "artifacts": [

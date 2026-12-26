@@ -17,7 +17,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MNCS_DIR="${MNCS_LANGUAGE_DIR:-$(cd "$ROOT/../mncs-language" && pwd)}"
-PINNED_REV="6b66be3db561a2a351ae38943cab9076ff72ad9a"
+PIN_FILE="$ROOT/mncs/compiler-pin.txt"
+PINNED_REV="$(tr -d '[:space:]' < "$PIN_FILE")"
 WANT_REV="${MNCS_LANGUAGE_REV:-$PINNED_REV}"
 RESULT="$ROOT/.mncs/verification-result.json"
 EVIDENCE="$ROOT/.mncs/evidence"
@@ -33,6 +34,34 @@ record() {
   if [ "$verdict" = "PASS" ]; then pass_count=$((pass_count + 1)); else fail_count=$((fail_count + 1)); fi
   echo "[$verdict] $id: $summary"
 }
+
+# 0. Pin consistency: single authoritative revision in mncs/compiler-pin.txt
+# must match .github/workflows/mncs-verify.yml and public/mncs/manifest.json.
+if python3 - "$ROOT" "$PINNED_REV" <<'EOF'
+import json, re, sys
+from pathlib import Path
+root, pin = Path(sys.argv[1]), sys.argv[2]
+errors = []
+if not re.fullmatch(r"[0-9a-f]{40}", pin):
+    errors.append(f"mncs/compiler-pin.txt is not a 40-hex SHA: {pin!r}")
+wf = (root / ".github/workflows/mncs-verify.yml").read_text()
+m = re.search(r"MNCS_LANGUAGE_REV:\s*([0-9a-f]{40})", wf)
+if not m or m.group(1) != pin:
+    errors.append(f".github/workflows/mncs-verify.yml has {m.group(1) if m else 'missing'} != {pin}")
+manifest = json.load(open(root / "public/mncs/manifest.json"))
+mrev = manifest.get("compiler", {}).get("revision")
+if mrev != pin:
+    errors.append(f"public/mncs/manifest.json has {mrev!r} != {pin}")
+if errors:
+    for e in errors:
+        print("PIN DRIFT:", e, file=sys.stderr)
+    sys.exit(1)
+EOF
+then
+  record "mncs-pin-sync" "PASS" "compiler-pin.txt, workflow, and manifest all agree on $PINNED_REV."
+else
+  record "mncs-pin-sync" "FAIL" "compiler revision pin drift detected across pin/workflow/manifest."
+fi
 
 # 1. Toolchain pin: the exact compiler revision the evidence binds to.
 if [ -e "$MNCS_DIR/.git" ] && [ "$(git -C "$MNCS_DIR" rev-parse HEAD)" = "$WANT_REV" ] \
