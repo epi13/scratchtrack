@@ -81,10 +81,10 @@
   {
    "module": "scratchtrack.scales.v1",
    "source": "mncs/scales.mncs",
-   "source_sha256": "9002d5e179929467a2292388ba1eac575786c7275fb5dd2110e31fbc3a58f7da",
+   "source_sha256": "3aef03972ff3d206e870d7de61867cbade67032a2a7383beea86c45dd231f056",
    "artifact": "public/mncs/scales.wasm",
-   "artifact_sha256": "bb81985272a55f703b6ae5388885e67415a7b1f35bb187f5596c38f270c94120",
-   "artifact_bytes": 6964
+   "artifact_sha256": "5454f0d987fd6abf97be5152ac4e7c9ce5750543ea5aab81fa9639689a1d584d",
+   "artifact_bytes": 10449
   }
  ]
 }

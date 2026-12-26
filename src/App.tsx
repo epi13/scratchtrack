@@ -36,6 +36,14 @@ import {
 import { mncsBarTicks } from './mncsMeter';
 import { mncsIsBeatStep, mncsSwingApplies } from './mncsGeometry';
 import {
+  mncsLoopInBeat,
+  mncsLoopOutBeat,
+  mncsMoveClipBeat,
+  mncsResizeClipBeat,
+  mncsSnipClipBeat,
+  mncsSnipClipValidBeat,
+} from './mncsScales';
+import {
   mncsClampMotifBars,
   mncsClipActive,
   mncsClipLengthTicks,
@@ -379,10 +387,10 @@ export default function App() {
     commitProject((current) => ({
       ...current,
       clips: current.clips.map((clip) => clip.id === clipId
-        ? { ...clip, startBeat: clampBeat(editBeat(startBeat), TOTAL_BEATS - clip.lengthBeats) }
+        ? { ...clip, startBeat: mncsMoveClipBeat(startBeat, clip.lengthBeats, TOTAL_BEATS, snapStep) }
         : clip),
     }));
-  }, [commitProject, editBeat]);
+  }, [commitProject, snapStep]);
 
   const resizeClip = useCallback((clipId: string, desiredLength: number) => {
     const current = projectRef.current;
@@ -393,26 +401,26 @@ export default function App() {
     if (!track || !scratch) return;
     let maxLength = TOTAL_BEATS - clip.startBeat;
     if (track.kind === 'audio' || track.kind === 'bass') maxLength = Math.min(maxLength, scratchLengthBeats(track, scratch, current) - (clip.sourceOffsetBeats ?? 0));
-    const lengthBeats = Math.max(snapMinimum, Math.min(maxLength, editBeat(desiredLength)));
+    const lengthBeats = mncsResizeClipBeat(desiredLength, snapMinimum, maxLength, snapStep);
     commitProject((projectNow) => ({ ...projectNow, clips: projectNow.clips.map((item) => item.id === clipId ? { ...item, lengthBeats } : item) }));
-  }, [commitProject, editBeat, snapMinimum]);
+  }, [commitProject, snapMinimum, snapStep]);
 
   const splitSelectedClip = useCallback(() => {
     const current = projectRef.current;
     const clip = current.clips.find((item) => item.id === selectedClipId);
     const split = editBeat(playheadTickRef.current / TICKS_PER_BEAT);
-    if (!clip || split <= clip.startBeat || split >= clip.startBeat + clip.lengthBeats) return;
-    const leftLength = split - clip.startBeat;
+    if (!clip || !mncsSnipClipValidBeat(clip.startBeat, clip.lengthBeats, split)) return;
+    const [leftBeat, rightBeat] = mncsSnipClipBeat(clip.startBeat, clip.lengthBeats, clip.sourceOffsetBeats ?? 0, split);
     const right: Clip = {
       ...clip,
       id: crypto.randomUUID(),
-      startBeat: split,
-      lengthBeats: clip.lengthBeats - leftLength,
-      sourceOffsetBeats: (clip.sourceOffsetBeats ?? 0) + leftLength,
+      startBeat: rightBeat.start,
+      lengthBeats: rightBeat.length,
+      sourceOffsetBeats: rightBeat.offset,
     };
     commitProject((projectNow) => ({
       ...projectNow,
-      clips: [...projectNow.clips.map((item) => item.id === clip.id ? { ...item, lengthBeats: leftLength } : item), right],
+      clips: [...projectNow.clips.map((item) => item.id === clip.id ? { ...item, lengthBeats: leftBeat.length } : item), right],
     }));
     setSelectedClipId(right.id);
   }, [commitProject, editBeat, selectedClipId]);
@@ -812,11 +820,9 @@ export default function App() {
   const setLoopPoint = useCallback((which: 'in' | 'out', beat: number) => {
     commitProject((current) => {
       if (which === 'in') {
-        const point = clampBeat(beat, TOTAL_BEATS - 0.05);
-        return { ...current, loop: { ...current.loop, startBeat: Math.min(point, current.loop.endBeat - 0.05) } };
+        return { ...current, loop: { ...current.loop, startBeat: mncsLoopInBeat(beat, current.loop.endBeat, TOTAL_BEATS) } };
       }
-      const point = Math.max(0.05, clampBeat(beat));
-      return { ...current, loop: { ...current.loop, endBeat: Math.max(point, current.loop.startBeat + 0.05) } };
+      return { ...current, loop: { ...current.loop, endBeat: mncsLoopOutBeat(beat, current.loop.startBeat, TOTAL_BEATS) } };
     });
   }, [commitProject]);
 

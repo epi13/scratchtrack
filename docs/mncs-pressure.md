@@ -949,6 +949,22 @@ that had passed `mncs-language`'s internal untyped interpreter:
   `waveform_line_x`/`waveform_line_height` to `geometry.wasm` (imports
   `mncs.sin`/`mncs.cos`). Corpus: 62/62 agree across both backends +
   live V8 + Chromium E2E.
+- **D-016 — Music theory scales, fractional-beat arrangement edits, and starter pattern generator (`mncs/scales.mncs`, `src/mncsScales.ts`, `src/music.ts`, `src/project.ts`, `src/App.tsx`)**:
+  10th production WASM artifact (`scales.wasm`, 10,449 bytes, zero
+  imports). Encodes all 25 built-in scales as 12-bit `u32` pitch-class
+  masks (`scale_mask`), parses custom interval strings
+  (`parse_custom_scale_mask`), derives pad MIDI (`pad_midi_from_mask`),
+  generates starter drum patterns (`starter_pattern_cell`), and moves
+  fractional-beat arrangement editing (`bar_beats`, `clamp_beat`,
+  `quantize_beat`, `sanitize_clip_start_beat`, `sanitize_clip_length_beat`,
+  `move_clip_beat`, `resize_clip_beat`, `snip_clip_valid_beat`,
+  `snip_clip_left_beat`/`snip_clip_right_beat` returning `BeatClip` `f64`
+  records, `loop_in_beat`, `loop_out_beat`) into MNCS `f64` while
+  preserving 1/32-beat and 0.01-beat free precision (resolves P-007 for
+  arrangement editing without forcing edits onto the 24-tick grid).
+  Corpus: 64/64 agree across both backends + 17/17 live V8 checks +
+  121/121 Vitest + 6/6 Chromium E2E (including live UI loop-point edits
+  attributed to `loop_in_beat`/`loop_out_beat`).
 
 ## Remaining open blockers
 
@@ -956,4 +972,4 @@ that had passed `mncs-language`'s internal untyped interpreter:
 - **P-002**: Owned bounded text values (note/scale labels, JSON keys; `formatPosition` now crosses via `[byte; up_to 9]` view returns).
 - **P-003**: Range/provenance obligation discharge (`CMP301` obligations remain `UNKNOWN` on guarded divisions and finite-float checks).
 - **P-004**: Browser async/effect capabilities (`store.ts`, `drive.ts`, `capture.ts`).
-- **P-007**: Sub-tick beat editing in `App.tsx` (product policy: preserve fractional beat precision).
+- **P-007**: **PARTIALLY RESOLVED** — beat-space clip move/resize/snip, loop In/Out clamping, clip sanitization, and quantization (`1/32` beat and `0.01`-beat free drag) now execute in `scales.wasm` using `f64` without forcing edits onto the 24-tick grid. Only `migrate.mncs::content_bars` remains un-delegated pending beat-space migration alignment.

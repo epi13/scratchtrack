@@ -6,11 +6,11 @@ application. The boundary is small, explicit, typed, and measurable.
 
 ## Proven shape (2026-12)
 
-Nine MNCS production modules (`meter`, `arrange`, `migrate`, `geometry`,
-`wav`, `pack`, `text`, `crc`, `dsp`) plus one shared library module
-(`le`, imported by `wav` and `pack`) compile through the MNCS toolchain
-(`mncs-language` `6b66be3`, Profile 0.13) to real WebAssembly MVP
-binaries under `public/mncs/`:
+Ten MNCS production modules (`meter`, `arrange`, `migrate`, `geometry`,
+`wav`, `pack`, `text`, `crc`, `dsp`, `scales`) plus one shared library
+module (`le`, imported by `wav` and `pack`) compile through the MNCS
+toolchain (`mncs-language` `da7f8b9`, Profile 0.13) to real WebAssembly
+MVP binaries under `public/mncs/`:
 
 - one exported WASM function per MNCS function (canonical mangled
   names `mncs_<module>__<fn>`, bound via `bindModuleExports`),
@@ -21,13 +21,14 @@ binaries under `public/mncs/`:
   views honour the bit-63 cell-backed vs packed selector in section 6);
   records return as pointers to 8-byte-slot canonical cells in
   name-sorted field order,
-- **zero host imports** for 8 of 9 modules; `geometry.wasm` imports only
+- **zero host imports** for 9 of 10 modules; `geometry.wasm` imports only
   `mncs.sin` and `mncs.cos` (`Math.sin`/`Math.cos`) for Profile 0.12
   trig intrinsics.
 
 Replay: `scripts/mncs-evidence.sh` (source-study + both backends +
-agreement + live V8 WASM calls for all 10 source modules / 9 production
-artifacts) and `scripts/verify-mncs.sh` (the CI gate: toolchain pin +
+agreement + live V8 WASM calls for all 11 source modules / 10 production
+artifacts: 379/379 dual-backend corpus cases, 103/103 live V8 checks)
+and `scripts/verify-mncs.sh` (the CI gate: pin sync + toolchain pin +
 evidence + WASM byte-freshness + typecheck + vitest + vite build).
 All green, plus 6/6 Chromium Playwright E2E specs over `dist/`.
 
@@ -106,13 +107,29 @@ All green, plus 6/6 Chromium Playwright E2E specs over `dist/`.
 - Position parsing AND formatting in `music.ts`: `parsePosition` and
   **`formatPosition`** run compiled `parse_position`/`position_ticks`/
   `format_position` WASM-first (`text.wasm`, using Host ABI v1 section 6
-  sequence-return views). `noteName` and `padMidi` delegate to
-  `meter.wasm` (`pitch_class`/`octave_of`/`pad_midi`).
-- Production execution: `src/mncsWasm.ts` loads all 9 artifacts
+  sequence-return views). `noteName` delegates to `meter.wasm`
+  (`pitch_class`/`octave_of`).
+- Music theory, fractional-beat arrangement edits, and starter pattern
+  generation (`mncs/scales.mncs`, `scales.wasm`, zero imports):
+  - All 25 built-in scales (`scale_mask`), custom interval parser
+    (`parse_custom_scale_mask`), interval lookup (`scale_degree_count`,
+    `scale_interval_at`), and pad MIDI derivation (`pad_midi_from_mask`)
+    power `music.ts` `scaleIntervals` and `padMidi`.
+  - Fractional-beat precision kernels (`bar_beats`, `clamp_beat`,
+    `quantize_beat`, `sanitize_clip_start_beat`, `sanitize_clip_length_beat`,
+    `move_clip_beat`, `resize_clip_beat`, `snip_clip_valid_beat`,
+    `snip_clip_left_beat`/`snip_clip_right_beat` returning `BeatClip` `f64`
+    records, `loop_in_beat`, `loop_out_beat`) power `music.ts`, `project.ts`
+    (`sanitizeClip`), and `App.tsx` (`moveClip`, `resizeClip`,
+    `splitSelectedClip`, `setLoopPoint`), preserving 1/32-beat and 0.01-beat
+    free precision without forcing edits onto the 24-tick grid (P-007).
+  - Deterministic starter drum groove (`starter_pattern_cell`) powers
+    `project.ts` `starterPattern`.
+- Production execution: `src/mncsWasm.ts` loads all 10 artifacts
   (`meter`, `arrange`, `migrate`, `geometry`, `wav`, `pack`, `text`,
-  `crc`, `dsp`) at boot (never throws; per-module readiness + SHA-256
-  manifest digest verification; projections are the fallback, never a
-  second authority).
+  `crc`, `dsp`, `scales`) at boot (never throws; per-module readiness +
+  SHA-256 manifest digest verification; projections are the fallback,
+  never a second authority).
 - Any new TypeScript "helper" that hides work MNCS should express. When
   MNCS cannot express something, file it in `docs/mncs-pressure.md` and
   push the capability upstream — do not build a ScratchTrack-local

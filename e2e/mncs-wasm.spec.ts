@@ -125,6 +125,8 @@ test('loop-point edit flows through WASM parsing into UI state', async ({ page }
   await expect(input).toHaveValue('7.3.2');
   const stats = await h.stats();
   expect(stats['parse_position']?.wasm ?? 0).toBeGreaterThan(0);
+  expect(stats['loop_in_beat']?.wasm ?? 0).toBeGreaterThan(0);
+  expect(stats['loop_out_beat']?.wasm ?? 0).toBeGreaterThan(0);
 });
 
 test('fallback answers correctly when WASM cannot load', async ({ page }) => {

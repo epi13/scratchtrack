@@ -1788,6 +1788,1404 @@
      }
     }
    ]
+  },
+  {
+   "id": "move-32nd",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "move_clip_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4608038102729217802,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     },
+     {
+      "float": {
+       "bits": 4593671619917905920,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4608308318706860032,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "move-free",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "move_clip_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4612465141162923000,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": false
+      }
+     },
+     {
+      "float": {
+       "bits": 0,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4612474148362177741,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "move-clamp-hi",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "move_clip_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4634063279075885056,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     },
+     {
+      "float": {
+       "bits": 4598175219545276416,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4633641066610819072,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "resize-32nd",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "resize_clip_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4593851763903000740,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4593671619917905920,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4633641066610819072,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     },
+     {
+      "float": {
+       "bits": 4593671619917905920,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4593671619917905920,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "resize-min",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "resize_clip_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4576918229304087675,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4593671619917905920,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4633641066610819072,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     },
+     {
+      "float": {
+       "bits": 4593671619917905920,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4593671619917905920,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "resize-max",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "resize_clip_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4636666922610458624,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4593671619917905920,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4620974692658839552,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "boolean": {
+       "value": true
+      }
+     },
+     {
+      "float": {
+       "bits": 4598175219545276416,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4620974692658839552,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "snip-valid-ok",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "snip_clip_valid_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4611686018427387904,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4614219293217783808,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "boolean": {
+      "value": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "snip-valid-edge",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "snip_clip_valid_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4611686018427387904,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4611686018427387904,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "boolean": {
+      "value": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "snip-left-32nd",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "snip_clip_left_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4611686018427387904,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4614219293217783808,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.scales.v1::BeatClip::length%3Af64%3Boffset%3Af64%3Bstart%3Af64%3B",
+      "name": "BeatClip",
+      "fields": [
+       [
+        "length",
+        {
+         "float": {
+          "bits": 4607745368753438720,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "offset",
+        {
+         "float": {
+          "bits": 4602678819172646912,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "start",
+        {
+         "float": {
+          "bits": 4611686018427387904,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "snip-right-32nd",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "snip_clip_right_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4611686018427387904,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4602678819172646912,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4614219293217783808,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "record": {
+      "type_identity": "mncs:0.2:record-type:scratchtrack.scales.v1::BeatClip::length%3Af64%3Boffset%3Af64%3Bstart%3Af64%3B",
+      "name": "BeatClip",
+      "fields": [
+       [
+        "length",
+        {
+         "float": {
+          "bits": 4613656343264362496,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "offset",
+        {
+         "float": {
+          "bits": 4609997168567123968,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ],
+       [
+        "start",
+        {
+         "float": {
+          "bits": 4614219293217783808,
+          "type": {
+           "bits": 64
+          }
+         }
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "loop-in-ok",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "loop_in_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4616471093031469056,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4625196817309499392,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4616471093031469056,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "loop-in-clamp",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "loop_in_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4626322717216342016,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4625196817309499392,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4625168669811828326,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "loop-out-ok",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "loop_out_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4625337554797854720,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4625337554797854720,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "loop-out-clamp",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "loop_out_beat"
+    },
+    "arguments": [
+     {
+      "float": {
+       "bits": 4611686018427387904,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4616189618054758400,
+       "type": {
+        "bits": 64
+       }
+      }
+     },
+     {
+      "float": {
+       "bits": 4634204016564240384,
+       "type": {
+        "bits": 64
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "float": {
+      "bits": 4616245913050100531,
+      "type": {
+       "bits": 64
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-kick-0",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 0,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 0,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 2,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-kick-8",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 0,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 8,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 2,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-kick-4",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 0,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 4,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 0,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-snare-4",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 1,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 4,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 2,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-snare-12",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 1,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 12,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 2,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-hat-0",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 0,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 2,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-hat-2",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 1,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-hat-1",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 2,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 1,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 0,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-perc-15",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 3,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 15,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 1,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-perc-14",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 3,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 14,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 16,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 0,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "starter-odd-14",
+   "request": {
+    "schema_version": "0.1",
+    "step_budget": 8192,
+    "target": {
+     "module": "scratchtrack.scales.v1",
+     "function": "starter_pattern_cell"
+    },
+    "arguments": [
+     {
+      "integer": {
+       "value": 0,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 7,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     },
+     {
+      "integer": {
+       "value": 14,
+       "type": {
+        "bits": 64,
+        "signed": true
+       }
+      }
+     }
+    ]
+   },
+   "expected_status": "returned",
+   "expected": [
+    {
+     "integer": {
+      "value": 2,
+      "type": {
+       "bits": 64,
+       "signed": true
+      }
+     }
+    }
+   ]
   }
  ]
 }

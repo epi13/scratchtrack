@@ -208,3 +208,119 @@ fn sanitize_clip_length_beat(length: f64) -> (result: f64) {
     }
     return length;
 }
+
+// ---- Beat-space arrangement edit kernels (P-007 via f64) ----
+
+record BeatClip {
+    start: f64,
+    length: f64,
+    offset: f64
+}
+
+// Move a clip in beat space, quantizing to `step` (e.g. 0.125 for 1/32 beat)
+// or 0.01 beats when free, and clamping within [0, total_beats - length].
+fn move_clip_beat(
+    desired_start: f64,
+    length: f64,
+    total_beats: f64,
+    has_step: bool,
+    step: f64
+) -> (result: f64) {
+    let q: f64 = quantize_beat(desired_start, has_step, step);
+    let max_start: f64 = select(total_beats > length, total_beats - length, 0.0);
+    return clamp_beat(q, max_start);
+}
+
+// Resize a clip in beat space, clamping between `min_length` and `max_length`.
+fn resize_clip_beat(
+    desired_length: f64,
+    min_length: f64,
+    max_length: f64,
+    has_step: bool,
+    step: f64
+) -> (result: f64) {
+    let q: f64 = quantize_beat(desired_length, has_step, step);
+    let capped: f64 = select(q > max_length, max_length, q);
+    return select(capped < min_length, min_length, capped);
+}
+
+// True iff `split` falls strictly inside (start, start + length).
+fn snip_clip_valid_beat(start: f64, length: f64, split: f64) -> (result: bool) {
+    return split > start && split < start + length;
+}
+
+// Left half of a beat-space clip snip.
+fn snip_clip_left_beat(start: f64, length: f64, offset: f64, split: f64) -> (result: BeatClip) {
+    let left_len: f64 = split - start;
+    return BeatClip {
+        start: start,
+        length: select(left_len > 0.0, left_len, length),
+        offset: offset,
+    };
+}
+
+// Right half of a beat-space clip snip, advancing `offset` by the left length.
+fn snip_clip_right_beat(start: f64, length: f64, offset: f64, split: f64) -> (result: BeatClip) {
+    let left_len: f64 = split - start;
+    let right_len: f64 = length - left_len;
+    return BeatClip {
+        start: split,
+        length: select(right_len > 0.0, right_len, length),
+        offset: offset + left_len,
+    };
+}
+
+// Clamp loop In point to [0, min(total_beats - 0.05, end_beat - 0.05)].
+fn loop_in_beat(desired: f64, end_beat: f64, total_beats: f64) -> (result: f64) {
+    let point: f64 = clamp_beat(desired, total_beats - 0.05);
+    let limit: f64 = end_beat - 0.05;
+    return select(point < limit, point, limit);
+}
+
+// Clamp loop Out point to [max(0.05, start_beat + 0.05), total_beats].
+fn loop_out_beat(desired: f64, start_beat: f64, total_beats: f64) -> (result: f64) {
+    let clamped: f64 = clamp_beat(desired, total_beats);
+    let point: f64 = select(clamped < 0.05, 0.05, clamped);
+    let min_out: f64 = start_beat + 0.05;
+    return select(point > min_out, point, min_out);
+}
+
+// ---- Deterministic starter drum pattern generator ----
+
+fn starter_step_at(frac: f64, steps: i64) -> (result: i64) {
+    let r: i64 = round_f64(frac * (steps as f64)) as i64;
+    let last: i64 = steps -% 1;
+    return select(r > last, last, r);
+}
+
+// Cell velocity (0 = off, 1 = soft, 2 = accent) for `starterPattern(steps)`
+// at drum row `row` (0=kick, 1=snare, 2=hat, 3=perc) and step index `step`.
+fn starter_pattern_cell(row: i64, step: i64, steps: i64) -> (result: i64) {
+    if steps <= 0 || step < 0 || step >= steps {
+        return 0;
+    }
+    if row == 0 {
+        let k1: i64 = starter_step_at(0.0, steps);
+        let k2: i64 = starter_step_at(0.5, steps);
+        return select(step == k1 || step == k2, 2, 0);
+    }
+    if row == 1 {
+        let s1: i64 = starter_step_at(0.25, steps);
+        let s2: i64 = starter_step_at(0.75, steps);
+        return select(step == s1 || step == s2, 2, 0);
+    }
+    if row == 2 {
+        let h_stride_raw: i64 = round_f64((steps as f64) / 8.0) as i64;
+        let h_stride: i64 = select(h_stride_raw < 1, 1, h_stride_raw);
+        if step % h_stride != 0 {
+            return 0;
+        }
+        let acc_raw: i64 = round_f64((steps as f64) / 4.0) as i64;
+        let acc: i64 = select(acc_raw < 1, 1, acc_raw);
+        return select(step % acc == 0, 2, 1);
+    }
+    if row == 3 {
+        return select(steps > 3 && step == steps -% 1, 1, 0);
+    }
+    return 0;
+}

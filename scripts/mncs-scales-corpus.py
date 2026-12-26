@@ -28,6 +28,23 @@ def view(text: str) -> dict:
     return {"sequence": {"values": [{"byte": {"value": b}} for b in text.encode("ascii")]}}
 
 
+def BeatClip(start: float, length: float, offset: float) -> dict:
+    return {
+        "record": {
+            "type_identity": (
+                "mncs:0.2:record-type:scratchtrack.scales.v1::BeatClip::"
+                "length%3Af64%3Boffset%3Af64%3Bstart%3Af64%3B"
+            ),
+            "name": "BeatClip",
+            "fields": [
+                ["length", F64(length)],
+                ["offset", F64(offset)],
+                ["start", F64(start)],
+            ],
+        }
+    }
+
+
 def case(cid: str, fn: str, args: list, expected: dict, budget: int = 8192) -> dict:
     return {
         "id": cid,
@@ -87,6 +104,33 @@ CASES = [
     case("clip-start-frac", "sanitize_clip_start_beat", [F64(1.125)], F64(1.125)),
     case("clip-len-zero", "sanitize_clip_length_beat", [F64(0.0)], F64(1.0)),
     case("clip-len-frac", "sanitize_clip_length_beat", [F64(0.375)], F64(0.375)),
+    # Beat-space arrangement edits (P-007 via f64)
+    case("move-32nd", "move_clip_beat", [F64(1.19), F64(4.0), F64(64.0), B(True), F64(0.125)], F64(1.25)),
+    case("move-free", "move_clip_beat", [F64(2.346), F64(4.0), F64(64.0), B(False), F64(0.0)], F64(2.35)),
+    case("move-clamp-hi", "move_clip_beat", [F64(63.0), F64(4.0), F64(64.0), B(True), F64(0.25)], F64(60.0)),
+    case("resize-32nd", "resize_clip_beat", [F64(0.13), F64(0.125), F64(60.0), B(True), F64(0.125)], F64(0.125)),
+    case("resize-min", "resize_clip_beat", [F64(0.01), F64(0.125), F64(60.0), B(True), F64(0.125)], F64(0.125)),
+    case("resize-max", "resize_clip_beat", [F64(99.0), F64(0.125), F64(8.5), B(True), F64(0.25)], F64(8.5)),
+    case("snip-valid-ok", "snip_clip_valid_beat", [F64(2.0), F64(4.0), F64(3.125)], B(True)),
+    case("snip-valid-edge", "snip_clip_valid_beat", [F64(2.0), F64(4.0), F64(2.0)], B(False)),
+    case("snip-left-32nd", "snip_clip_left_beat", [F64(2.0), F64(4.0), F64(0.5), F64(3.125)], BeatClip(2.0, 1.125, 0.5)),
+    case("snip-right-32nd", "snip_clip_right_beat", [F64(2.0), F64(4.0), F64(0.5), F64(3.125)], BeatClip(3.125, 2.875, 1.625)),
+    case("loop-in-ok", "loop_in_beat", [F64(4.25), F64(16.0), F64(64.0)], F64(4.25)),
+    case("loop-in-clamp", "loop_in_beat", [F64(20.0), F64(16.0), F64(64.0)], F64(15.95)),
+    case("loop-out-ok", "loop_out_beat", [F64(16.5), F64(4.0), F64(64.0)], F64(16.5)),
+    case("loop-out-clamp", "loop_out_beat", [F64(2.0), F64(4.0), F64(64.0)], F64(4.05)),
+    # Deterministic starter drum pattern generator
+    case("starter-kick-0", "starter_pattern_cell", [I64(0), I64(0), I64(16)], I64(2)),
+    case("starter-kick-8", "starter_pattern_cell", [I64(0), I64(8), I64(16)], I64(2)),
+    case("starter-kick-4", "starter_pattern_cell", [I64(0), I64(4), I64(16)], I64(0)),
+    case("starter-snare-4", "starter_pattern_cell", [I64(1), I64(4), I64(16)], I64(2)),
+    case("starter-snare-12", "starter_pattern_cell", [I64(1), I64(12), I64(16)], I64(2)),
+    case("starter-hat-0", "starter_pattern_cell", [I64(2), I64(0), I64(16)], I64(2)),
+    case("starter-hat-2", "starter_pattern_cell", [I64(2), I64(2), I64(16)], I64(1)),
+    case("starter-hat-1", "starter_pattern_cell", [I64(2), I64(1), I64(16)], I64(0)),
+    case("starter-perc-15", "starter_pattern_cell", [I64(3), I64(15), I64(16)], I64(1)),
+    case("starter-perc-14", "starter_pattern_cell", [I64(3), I64(14), I64(16)], I64(0)),
+    case("starter-odd-14", "starter_pattern_cell", [I64(0), I64(7), I64(14)], I64(2)),
 ]
 
 doc = {"schema_version": "0.2", "name": "scratchtrack-scales-kernels", "cases": CASES}

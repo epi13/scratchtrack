@@ -309,7 +309,18 @@ function load(name) {
   if (getFn(e, M, "quantize_beat")(0.32, 1, 0.125) !== 0.375) throw new Error("scales.quantize_beat(1/32) mismatch");
   if (getFn(e, M, "quantize_beat")(1.236, 0, 0.0) !== 1.24) throw new Error("scales.quantize_beat(free) mismatch");
   if (getFn(e, M, "sanitize_clip_length_beat")(0.0) !== 1.0) throw new Error("scales.sanitize_clip_length_beat mismatch");
-  console.log("scales: 10/10 12-bit scale mask + f64 fractional-beat live-WASM calls agree");
+  if (getFn(e, M, "move_clip_beat")(1.19, 4.0, 64.0, 1, 0.125) !== 1.25) throw new Error("scales.move_clip_beat mismatch");
+  if (getFn(e, M, "resize_clip_beat")(0.01, 0.125, 60.0, 1, 0.125) !== 0.125) throw new Error("scales.resize_clip_beat mismatch");
+  if (getFn(e, M, "snip_clip_valid_beat")(2.0, 4.0, 3.125) !== 1) throw new Error("scales.snip_clip_valid_beat mismatch");
+  const rPtr = getFn(e, M, "snip_clip_right_beat")(2.0, 4.0, 0.5, 3.125);
+  const sdv = new DataView(e.memory.buffer);
+  if (sdv.getFloat64(rPtr, true) !== 2.875 || sdv.getFloat64(rPtr + 8, true) !== 1.625 || sdv.getFloat64(rPtr + 16, true) !== 3.125) {
+    throw new Error("scales.snip_clip_right_beat f64 record mismatch");
+  }
+  if (getFn(e, M, "loop_in_beat")(20.0, 16.0, 64.0) !== 15.95) throw new Error("scales.loop_in_beat mismatch");
+  if (getFn(e, M, "loop_out_beat")(2.0, 4.0, 64.0) !== 4.05) throw new Error("scales.loop_out_beat mismatch");
+  if (getFn(e, M, "starter_pattern_cell")(0n, 8n, 16n) !== 2n) throw new Error("scales.starter_pattern_cell mismatch");
+  console.log("scales: 17/17 12-bit scale mask + f64 beat-edit + pattern live-WASM calls agree");
 }
 EOF
 

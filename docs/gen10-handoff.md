@@ -51,18 +51,19 @@ Executed read-only against `mncs-compiler/.build/gen10/stage3.elf`
 | `mncs/geometry.mncs` | 0.13 | `scratchtrack.geometry.v1::is_beat_step` / `orbit_x` | **FAIL (exit 42)** | Module contains `f64` + `sin`/`cos` |
 | `mncs/text.mncs` | 0.13 | `scratchtrack.text.v1::parse_position` / `format_position` | **FAIL (exit 42)** | Module contains `f64` (`beat_to_position`) |
 | `mncs/dsp.mncs` | 0.13 | `scratchtrack.dsp.v1::midi_to_frequency` | **FAIL (exit 42)** | Module uses `f64` scalars & records |
+| `mncs/scales.mncs` | 0.13 | `scratchtrack.scales.v1::scale_mask` / `move_clip_beat` | **FAIL (exit 42)** | Module uses `f64` beat-space scalars & `BeatClip` records |
 
-**Summary**: **7/10 ScratchTrack modules PASS Gen 10 native VM compilation & admission**.
-All 3 failures (`geometry`, `text`, `dsp`) are due to a single capability gap:
+**Summary**: **7/11 ScratchTrack modules PASS Gen 10 native VM compilation & admission**.
+All 4 failures (`geometry`, `text`, `dsp`, `scales`) are due to a single capability gap:
 Gen 10 does not yet admit Profile 0.12 `f64` types/literals/intrinsics.
 
 ## 4. ScratchTrack acceptance workload commands
 
 ```bash
-# 1. Full ScratchTrack MNCS CI gate (pin sync + 10 modules x 2 backends + live V8 + freshness + tsc + vitest + vite build)
+# 1. Full ScratchTrack MNCS CI gate (pin sync + 11 modules x 2 backends + 103 live V8 checks + freshness + tsc + vitest + vite build)
 bash scripts/verify-mncs.sh
 
-# 2. Real Chromium browser E2E over production dist/
+# 2. Real Chromium browser E2E over production dist/ (10 production WASM modules)
 npx playwright test
 
 # 3. Upstream V8 WebAssembly conformance regression in mncs-language
@@ -71,7 +72,7 @@ cargo test -p mncs-cli --test wasm_v8_conformance
 
 ## 5. Outstanding capability gaps for Gen 10 & `mncs-language`
 
-1. **Gen 10 `f64` support (Profile 0.12)**: Required for `geometry.mncs`, `text.mncs`, and `dsp.mncs` to reach 10/10 Gen 10 compatibility.
+1. **Gen 10 `f64` support (Profile 0.12)**: Required for `geometry.mncs`, `text.mncs`, `dsp.mncs`, and `scales.mncs` to reach 11/11 Gen 10 compatibility.
 2. **P-001b — Transcendental float intrinsics** (`tanh`, `exp`, `sqrt`, `pow`): Needed to migrate `audio.ts` `softClipCurve` (`tanh`) and direct RMS/envelope DSP.
 3. **P-002 — Bounded owned text values**: Needed for note/scale labels and JSON key emission.
 4. **P-003 — Range/provenance obligation discharge**: Currently `CMP301` obligations remain `UNKNOWN` on guarded divisions and finite-float checks.

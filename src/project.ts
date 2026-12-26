@@ -14,7 +14,11 @@ import type {
 } from './types';
 import { barBeats, normalizeSubdivision, normalizeTimeSignature, stepsPerBar } from './music';
 import { mncsClampMotifBars, mncsNormalizeBpm } from './mncsArrange';
-import { mncsSanitizeClipLengthBeat, mncsSanitizeClipStartBeat } from './mncsScales';
+import {
+  mncsSanitizeClipLengthBeat,
+  mncsSanitizeClipStartBeat,
+  mncsStarterPatternCell,
+} from './mncsScales';
 import {
   mncsAutoScratchUpgrade,
   mncsLegacyNumerator,
@@ -78,15 +82,10 @@ export function blankPattern(steps: number): DrumCell[][] {
 }
 
 export function starterPattern(steps = 16): DrumCell[][] {
-  const pattern = blankPattern(steps);
-  const at = (fractionOfBar: number) => Math.min(steps - 1, Math.round(fractionOfBar * steps));
-  [0, 0.5].forEach((beat) => { pattern[0][at(beat)] = 2; });
-  [0.25, 0.75].forEach((beat) => { pattern[1][at(beat)] = 2; });
-  for (let step = 0; step < steps; step += Math.max(1, Math.round(steps / 8))) {
-    pattern[2][step] = step % Math.max(1, Math.round(steps / 4)) === 0 ? 2 : 1;
-  }
-  if (steps > 3) pattern[3][steps - 1] = 1;
-  return pattern;
+  // Deterministic starter groove owned by the MNCS scales/pattern model (`starter_pattern_cell`).
+  return Array.from({ length: 4 }, (_, row) =>
+    Array.from({ length: steps }, (_, step) => mncsStarterPatternCell(row, step, steps) as DrumCell),
+  );
 }
 
 /** Deep, independent copy of a drum pattern (fresh row arrays, fresh outer array). */

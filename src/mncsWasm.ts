@@ -2291,6 +2291,14 @@ interface ScalesExports extends HostBufferExports {
   quantize_beat: (value: number, hasStep: number, step: number) => number;
   sanitize_clip_start_beat: (start: number) => number;
   sanitize_clip_length_beat: (length: number) => number;
+  move_clip_beat: (desiredStart: number, length: number, totalBeats: number, hasStep: number, step: number) => number;
+  resize_clip_beat: (desiredLength: number, minLength: number, maxLength: number, hasStep: number, step: number) => number;
+  snip_clip_valid_beat: (start: number, length: number, split: number) => number;
+  snip_clip_left_beat: (start: number, length: number, offset: number, split: number) => number;
+  snip_clip_right_beat: (start: number, length: number, offset: number, split: number) => number;
+  loop_in_beat: (desired: number, endBeat: number, totalBeats: number) => number;
+  loop_out_beat: (desired: number, startBeat: number, totalBeats: number) => number;
+  starter_pattern_cell: (row: bigint, step: bigint, steps: bigint) => bigint;
 }
 
 let scales: ScalesExports | null = null;
@@ -2308,6 +2316,14 @@ const SCALES_FNS = [
   'quantize_beat',
   'sanitize_clip_start_beat',
   'sanitize_clip_length_beat',
+  'move_clip_beat',
+  'resize_clip_beat',
+  'snip_clip_valid_beat',
+  'snip_clip_left_beat',
+  'snip_clip_right_beat',
+  'loop_in_beat',
+  'loop_out_beat',
+  'starter_pattern_cell',
 ];
 
 async function instantiateScales(bytes: ArrayBuffer): Promise<boolean> {
@@ -2447,6 +2463,126 @@ export function wasmScalesSanitizeClipLengthBeat(length: number): number | null 
     const result = scales.sanitize_clip_length_beat(length);
     noteWasmPath('sanitize_clip_length_beat');
     return result;
+  } catch {
+    return null;
+  }
+}
+
+export interface WasmBeatClip {
+  start: number;
+  length: number;
+  offset: number;
+}
+
+export function wasmScalesMoveClipBeat(
+  desiredStart: number,
+  length: number,
+  totalBeats: number,
+  hasStep: boolean,
+  step: number,
+): number | null {
+  if (!scales || !Number.isFinite(desiredStart) || !Number.isFinite(length) || !Number.isFinite(totalBeats) || !Number.isFinite(step)) {
+    return null;
+  }
+  try {
+    const result = scales.move_clip_beat(desiredStart, length, totalBeats, hasStep ? 1 : 0, step);
+    noteWasmPath('move_clip_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesResizeClipBeat(
+  desiredLength: number,
+  minLength: number,
+  maxLength: number,
+  hasStep: boolean,
+  step: number,
+): number | null {
+  if (!scales || !Number.isFinite(desiredLength) || !Number.isFinite(minLength) || !Number.isFinite(maxLength) || !Number.isFinite(step)) {
+    return null;
+  }
+  try {
+    const result = scales.resize_clip_beat(desiredLength, minLength, maxLength, hasStep ? 1 : 0, step);
+    noteWasmPath('resize_clip_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesSnipClipValidBeat(start: number, length: number, split: number): boolean | null {
+  if (!scales || !Number.isFinite(start) || !Number.isFinite(length) || !Number.isFinite(split)) return null;
+  try {
+    const result = scales.snip_clip_valid_beat(start, length, split) !== 0;
+    noteWasmPath('snip_clip_valid_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesSnipClipBeat(
+  start: number,
+  length: number,
+  offset: number,
+  split: number,
+): [WasmBeatClip, WasmBeatClip] | null {
+  if (!scales || !Number.isFinite(start) || !Number.isFinite(length) || !Number.isFinite(offset) || !Number.isFinite(split)) {
+    return null;
+  }
+  try {
+    const leftPtr = scales.snip_clip_left_beat(start, length, offset, split);
+    const left: WasmBeatClip = {
+      length: readF64(scales, leftPtr, 0),
+      offset: readF64(scales, leftPtr, 1),
+      start: readF64(scales, leftPtr, 2),
+    };
+    const rightPtr = scales.snip_clip_right_beat(start, length, offset, split);
+    const right: WasmBeatClip = {
+      length: readF64(scales, rightPtr, 0),
+      offset: readF64(scales, rightPtr, 1),
+      start: readF64(scales, rightPtr, 2),
+    };
+    noteWasmPath('snip_clip_left_beat');
+    noteWasmPath('snip_clip_right_beat');
+    reclaim(scales);
+    return [left, right];
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesLoopInBeat(desired: number, endBeat: number, totalBeats: number): number | null {
+  if (!scales || !Number.isFinite(desired) || !Number.isFinite(endBeat) || !Number.isFinite(totalBeats)) return null;
+  try {
+    const result = scales.loop_in_beat(desired, endBeat, totalBeats);
+    noteWasmPath('loop_in_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesLoopOutBeat(desired: number, startBeat: number, totalBeats: number): number | null {
+  if (!scales || !Number.isFinite(desired) || !Number.isFinite(startBeat) || !Number.isFinite(totalBeats)) return null;
+  try {
+    const result = scales.loop_out_beat(desired, startBeat, totalBeats);
+    noteWasmPath('loop_out_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesStarterPatternCell(row: number, step: number, steps: number): number | null {
+  const a = i64args([row, step, steps]);
+  if (!scales || !a) return null;
+  try {
+    const result = scales.starter_pattern_cell(a[0]!, a[1]!, a[2]!);
+    noteWasmPath('starter_pattern_cell');
+    return Number(result);
   } catch {
     return null;
   }

@@ -12,12 +12,20 @@ import {
   wasmScalesClampBeat,
   wasmScalesDegreeCount,
   wasmScalesIntervalAt,
+  wasmScalesLoopInBeat,
+  wasmScalesLoopOutBeat,
+  wasmScalesMoveClipBeat,
   wasmScalesPadMidiFromMask,
   wasmScalesParseCustomMask,
   wasmScalesQuantizeBeat,
+  wasmScalesResizeClipBeat,
   wasmScalesSanitizeClipLengthBeat,
   wasmScalesSanitizeClipStartBeat,
   wasmScalesScaleMask,
+  wasmScalesSnipClipBeat,
+  wasmScalesSnipClipValidBeat,
+  wasmScalesStarterPatternCell,
+  type WasmBeatClip,
 } from './mncsWasm';
 
 const MAJOR_MASK = 2741;
@@ -226,4 +234,112 @@ export function mncsSanitizeClipLengthBeat(length: number): number {
   return wasmFirst('sanitize_clip_length_beat', wasmScalesSanitizeClipLengthBeat(length), () => {
     return length <= 0 ? 1 : length;
   });
+}
+
+export type BeatClip = WasmBeatClip;
+
+export function mncsMoveClipBeat(
+  desiredStart: number,
+  length: number,
+  totalBeats: number,
+  step: number | null,
+): number {
+  const hasStep = step !== null && step > 0;
+  const s = hasStep ? step : 0;
+  return wasmFirst(
+    'move_clip_beat',
+    wasmScalesMoveClipBeat(desiredStart, length, totalBeats, hasStep, s),
+    () => {
+      const q = hasStep ? roundF64Fallback(desiredStart / s) * s : roundF64Fallback(desiredStart * 100) / 100;
+      const maxStart = totalBeats > length ? totalBeats - length : 0;
+      return q < 0 ? 0 : q > maxStart ? maxStart : q;
+    },
+  );
+}
+
+export function mncsResizeClipBeat(
+  desiredLength: number,
+  minLength: number,
+  maxLength: number,
+  step: number | null,
+): number {
+  const hasStep = step !== null && step > 0;
+  const s = hasStep ? step : 0;
+  return wasmFirst(
+    'resize_clip_beat',
+    wasmScalesResizeClipBeat(desiredLength, minLength, maxLength, hasStep, s),
+    () => {
+      const q = hasStep ? roundF64Fallback(desiredLength / s) * s : roundF64Fallback(desiredLength * 100) / 100;
+      const capped = q > maxLength ? maxLength : q;
+      return capped < minLength ? minLength : capped;
+    },
+  );
+}
+
+export function mncsSnipClipValidBeat(start: number, length: number, split: number): boolean {
+  return wasmFirst(
+    'snip_clip_valid_beat',
+    wasmScalesSnipClipValidBeat(start, length, split),
+    () => split > start && split < start + length,
+  );
+}
+
+export function mncsSnipClipBeat(
+  start: number,
+  length: number,
+  offset: number,
+  split: number,
+): [BeatClip, BeatClip] {
+  return wasmFirst(
+    'snip_clip_left_beat',
+    wasmScalesSnipClipBeat(start, length, offset, split),
+    () => {
+      const leftLen = split - start;
+      const rightLen = length - leftLen;
+      return [
+        { start, length: leftLen > 0 ? leftLen : length, offset },
+        { start: split, length: rightLen > 0 ? rightLen : length, offset: offset + leftLen },
+      ];
+    },
+  );
+}
+
+export function mncsLoopInBeat(desired: number, endBeat: number, totalBeats: number): number {
+  return wasmFirst('loop_in_beat', wasmScalesLoopInBeat(desired, endBeat, totalBeats), () => {
+    const maxStart = totalBeats - 0.05;
+    const clamped = desired < 0 ? 0 : desired > maxStart ? maxStart : desired;
+    const limit = endBeat - 0.05;
+    return clamped < limit ? clamped : limit;
+  });
+}
+
+export function mncsLoopOutBeat(desired: number, startBeat: number, totalBeats: number): number {
+  return wasmFirst('loop_out_beat', wasmScalesLoopOutBeat(desired, startBeat, totalBeats), () => {
+    const clamped = desired < 0 ? 0 : desired > totalBeats ? totalBeats : desired;
+    const point = clamped < 0.05 ? 0.05 : clamped;
+    const minOut = startBeat + 0.05;
+    return point > minOut ? point : minOut;
+  });
+}
+
+export function mncsStarterPatternCell(row: number, step: number, steps: number): 0 | 1 | 2 {
+  const value = wasmFirst(
+    'starter_pattern_cell',
+    wasmScalesStarterPatternCell(row, step, steps),
+    () => {
+      if (steps <= 0 || step < 0 || step >= steps) return 0;
+      const at = (frac: number) => Math.min(steps - 1, roundF64Fallback(frac * steps));
+      if (row === 0) return step === at(0) || step === at(0.5) ? 2 : 0;
+      if (row === 1) return step === at(0.25) || step === at(0.75) ? 2 : 0;
+      if (row === 2) {
+        const hStride = Math.max(1, roundF64Fallback(steps / 8));
+        if (step % hStride !== 0) return 0;
+        const acc = Math.max(1, roundF64Fallback(steps / 4));
+        return step % acc === 0 ? 2 : 1;
+      }
+      if (row === 3) return steps > 3 && step === steps - 1 ? 1 : 0;
+      return 0;
+    },
+  );
+  return (value === 2 ? 2 : value === 1 ? 1 : 0) as 0 | 1 | 2;
 }
