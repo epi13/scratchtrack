@@ -9,6 +9,7 @@ import {
   initMigrateWasmFromBytes,
   initMncsModule,
   initPackWasmFromBytes,
+  initScalesWasmFromBytes,
   initTextWasmFromBytes,
   initWavWasmFromBytes,
   mncsModuleError,
@@ -39,6 +40,7 @@ import {
   wasmPackCentralEntry,
   wasmPackEocdCount,
   wasmPackLocalDataStart,
+  wasmScalesReady,
   wasmTextFormatPosition,
   wasmTextParsePosition,
   wasmTextPositionTicks,
@@ -63,6 +65,7 @@ async function initAllReal(): Promise<boolean> {
     ['text', initTextWasmFromBytes],
     ['crc', initCrcWasmFromBytes],
     ['dsp', initDspWasmFromBytes],
+    ['scales', initScalesWasmFromBytes],
   ];
   const results = await Promise.all(
     pairs.map(([name, init]) => init(new Uint8Array(readFileSync(ART(name))))),
@@ -76,9 +79,9 @@ async function initAllReal(): Promise<boolean> {
  * answers through the thin host ABI.
  */
 describe('production MNCS WASM execution (all modules)', () => {
-  it('loads all nine modules and reports ready states', async () => {
+  it('loads all ten modules and reports ready states', async () => {
     expect(await initAllReal()).toBe(true);
-    for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp'] as const) {
+    for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp', 'scales'] as const) {
       expect(mncsModuleState(name)).toBe('ready');
       expect(mncsModuleError(name)).toBeNull();
     }
@@ -86,6 +89,7 @@ describe('production MNCS WASM execution (all modules)', () => {
     expect(wasmTextReady()).toBe(true);
     expect(wasmCrcReady()).toBe(true);
     expect(wasmDspReady()).toBe(true);
+    expect(wasmScalesReady()).toBe(true);
   });
 
   it('calls compiled bar_ticks through the loader', async () => {

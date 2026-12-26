@@ -55,7 +55,7 @@
 
 export type MncsModuleName =
   | 'meter' | 'arrange' | 'migrate' | 'geometry'
-  | 'wav' | 'pack' | 'text' | 'crc' | 'dsp';
+  | 'wav' | 'pack' | 'text' | 'crc' | 'dsp' | 'scales';
 
 export type MncsModuleState = 'unloaded' | 'loading' | 'ready' | 'failed';
 
@@ -69,16 +69,18 @@ const MODULE_FILES: Record<MncsModuleName, string> = {
   text: 'mncs/text.wasm',
   crc: 'mncs/crc.wasm',
   dsp: 'mncs/dsp.wasm',
+  scales: 'mncs/scales.wasm',
 };
 
 const moduleState: Record<MncsModuleName, MncsModuleState> = {
   meter: 'unloaded', arrange: 'unloaded', migrate: 'unloaded', geometry: 'unloaded',
   wav: 'unloaded', pack: 'unloaded', text: 'unloaded', crc: 'unloaded', dsp: 'unloaded',
+  scales: 'unloaded',
 };
 
 const moduleError: Record<MncsModuleName, string | null> = {
   meter: null, arrange: null, migrate: null, geometry: null,
-  wav: null, pack: null, text: null, crc: null, dsp: null,
+  wav: null, pack: null, text: null, crc: null, dsp: null, scales: null,
 };
 
 /**
@@ -88,7 +90,7 @@ const moduleError: Record<MncsModuleName, string | null> = {
  */
 const inFlightLoad: Record<MncsModuleName, Promise<boolean> | null> = {
   meter: null, arrange: null, migrate: null, geometry: null,
-  wav: null, pack: null, text: null, crc: null, dsp: null,
+  wav: null, pack: null, text: null, crc: null, dsp: null, scales: null,
 };
 
 /** Current loader state for one module. */
@@ -2273,6 +2275,184 @@ export function wasmDspHatFilterFreq(baseHp: number, brightness: number): number
 }
 
 /* ------------------------------------------------------------------ */
+/* scales (`scratchtrack.scales.v1`, 12-bit scale masks + f64 beats)    */
+/* ------------------------------------------------------------------ */
+
+interface ScalesExports extends HostBufferExports {
+  major_scale_mask: () => number;
+  scale_mask: (code: bigint) => number;
+  scale_degree_count: (mask: number) => bigint;
+  parse_custom_scale_mask: (view: bigint) => number;
+  scale_interval_at: (mask: number, degree: bigint) => bigint;
+  pad_midi_from_mask: (mask: number, index: bigint, scaleRoot: bigint, keyOctave: bigint) => bigint;
+  round_f64: (x: number) => number;
+  bar_beats: (numerator: bigint, denominator: bigint) => number;
+  clamp_beat: (value: number, maxBeat: number) => number;
+  quantize_beat: (value: number, hasStep: number, step: number) => number;
+  sanitize_clip_start_beat: (start: number) => number;
+  sanitize_clip_length_beat: (length: number) => number;
+}
+
+let scales: ScalesExports | null = null;
+
+const SCALES_FNS = [
+  'major_scale_mask',
+  'scale_mask',
+  'scale_degree_count',
+  'parse_custom_scale_mask',
+  'scale_interval_at',
+  'pad_midi_from_mask',
+  'round_f64',
+  'bar_beats',
+  'clamp_beat',
+  'quantize_beat',
+  'sanitize_clip_start_beat',
+  'sanitize_clip_length_beat',
+];
+
+async function instantiateScales(bytes: ArrayBuffer): Promise<boolean> {
+  const { instance } = await WebAssembly.instantiate(bytes, WASM_IMPORTS);
+  const bound = bindModuleExports<ScalesExports>(instance.exports, 'scratchtrack.scales.v1', SCALES_FNS, {
+    memory: true,
+    helpers: ['mncs_host_buffer', 'mncs_host_buffer_reset'],
+  });
+  if (!bound) return false;
+  scales = bound;
+  return true;
+}
+
+/** Load and instantiate the scales module from raw bytes (tests, embedding). */
+export async function initScalesWasmFromBytes(bytes: ArrayBuffer | Uint8Array): Promise<boolean> {
+  return initModuleFromBytes('scales', bytes, instantiateScales);
+}
+
+/** True once the compiled scales module is instantiated and callable. */
+export function wasmScalesReady(): boolean {
+  return scales !== null;
+}
+
+export function wasmScalesScaleMask(code: number): number | null {
+  const a = i64args([code]);
+  if (!scales || !a) return null;
+  try {
+    const result = scales.scale_mask(a[0]!) >>> 0;
+    noteWasmPath('scale_mask');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesDegreeCount(mask: number): number | null {
+  if (!scales || !Number.isInteger(mask) || mask < 0) return null;
+  try {
+    const result = scales.scale_degree_count(mask >>> 0);
+    noteWasmPath('scale_degree_count');
+    return Number(result);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesParseCustomMask(bytes: Uint8Array): number | null {
+  if (!scales || bytes.length > 64) return null;
+  const view = stageView(scales, bytes, 64);
+  if (view === null) return null;
+  try {
+    const result = scales.parse_custom_scale_mask(view) >>> 0;
+    noteWasmPath('parse_custom_scale_mask');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesIntervalAt(mask: number, degree: number): number | null {
+  const a = i64args([degree]);
+  if (!scales || !a || !Number.isInteger(mask) || mask < 0) return null;
+  try {
+    const result = scales.scale_interval_at(mask >>> 0, a[0]!);
+    noteWasmPath('scale_interval_at');
+    return Number(result);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesPadMidiFromMask(
+  mask: number,
+  index: number,
+  scaleRoot: number,
+  keyOctave: number,
+): number | null {
+  const a = i64args([index, scaleRoot, keyOctave]);
+  if (!scales || !a || !Number.isInteger(mask) || mask < 0) return null;
+  try {
+    const result = scales.pad_midi_from_mask(mask >>> 0, a[0]!, a[1]!, a[2]!);
+    noteWasmPath('pad_midi_from_mask');
+    return Number(result);
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesBarBeats(numerator: number, denominator: number): number | null {
+  const a = i64args([numerator, denominator]);
+  if (!scales || !a) return null;
+  try {
+    const result = scales.bar_beats(a[0]!, a[1]!);
+    noteWasmPath('bar_beats');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesClampBeat(value: number, maxBeat: number): number | null {
+  if (!scales || !Number.isFinite(value) || !Number.isFinite(maxBeat)) return null;
+  try {
+    const result = scales.clamp_beat(value, maxBeat);
+    noteWasmPath('clamp_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesQuantizeBeat(value: number, hasStep: boolean, step: number): number | null {
+  if (!scales || !Number.isFinite(value) || !Number.isFinite(step)) return null;
+  try {
+    const result = scales.quantize_beat(value, hasStep ? 1 : 0, step);
+    noteWasmPath('quantize_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesSanitizeClipStartBeat(start: number): number | null {
+  if (!scales || !Number.isFinite(start)) return null;
+  try {
+    const result = scales.sanitize_clip_start_beat(start);
+    noteWasmPath('sanitize_clip_start_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function wasmScalesSanitizeClipLengthBeat(length: number): number | null {
+  if (!scales || !Number.isFinite(length)) return null;
+  try {
+    const result = scales.sanitize_clip_length_beat(length);
+    noteWasmPath('sanitize_clip_length_beat');
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Generic init machinery: fetch, digest-verify, per-module states      */
 /* ------------------------------------------------------------------ */
 
@@ -2288,6 +2468,7 @@ const CLEARERS: Record<MncsModuleName, ClearModule> = {
   text: (v) => { text = v; },
   crc: (v) => { crc = v; },
   dsp: (v) => { dsp = v; },
+  scales: (v) => { scales = v; },
 };
 
 function toBytes(bytes: ArrayBuffer | Uint8Array): ArrayBuffer {
@@ -2375,6 +2556,7 @@ const INSTANTIATORS: Record<MncsModuleName, (raw: ArrayBuffer) => Promise<boolea
   text: instantiateText,
   crc: instantiateCrc,
   dsp: instantiateDsp,
+  scales: instantiateScales,
 };
 
 /**
@@ -2423,7 +2605,9 @@ export async function initMncsModule(name: MncsModuleName, opts?: { retry?: bool
  * module (the original authority path) is ready.
  */
 export async function initMncsWasm(): Promise<boolean> {
-  const names: MncsModuleName[] = ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp'];
+  const names: MncsModuleName[] = [
+    'meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp', 'scales',
+  ];
   const results = await Promise.all(names.map((name) => initMncsModule(name)));
   return results[0] === true;
 }
@@ -2436,7 +2620,9 @@ export async function initMncsWasm(): Promise<boolean> {
  */
 export function unloadMncsModules(): void {
   meter = null; arrange = null; migrate = null; geometry = null;
-  wav = null; pack = null; text = null; crc = null; dsp = null;
-  const names: MncsModuleName[] = ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp'];
+  wav = null; pack = null; text = null; crc = null; dsp = null; scales = null;
+  const names: MncsModuleName[] = [
+    'meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp', 'scales',
+  ];
   for (const name of names) setState(name, 'unloaded');
 }

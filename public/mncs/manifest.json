@@ -77,6 +77,14 @@
    "artifact": "public/mncs/dsp.wasm",
    "artifact_sha256": "742307ff9544b1d1a6dd168a00bf500714c41277657c0acb1340727959786a2d",
    "artifact_bytes": 9430
+  },
+  {
+   "module": "scratchtrack.scales.v1",
+   "source": "mncs/scales.mncs",
+   "source_sha256": "9002d5e179929467a2292388ba1eac575786c7275fb5dd2110e31fbc3a58f7da",
+   "artifact": "public/mncs/scales.wasm",
+   "artifact_sha256": "bb81985272a55f703b6ae5388885e67415a7b1f35bb187f5596c38f270c94120",
+   "artifact_bytes": 6964
   }
  ]
 }

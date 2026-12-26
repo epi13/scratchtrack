@@ -36,6 +36,7 @@ MODULES=(
   "text|scratchtrack.text.v1|is_digit|[{\"byte\":{\"value\":55}}]"
   "crc|scratchtrack.crc.v1|crc_of|[{\"sequence\":{\"values\":[{\"byte\":{\"value\":49}},{\"byte\":{\"value\":50}},{\"byte\":{\"value\":51}}]}}]"
   "dsp|scratchtrack.dsp.v1|midi_to_frequency|[{\"integer\":{\"value\":69,\"type\":{\"bits\":64,\"signed\":true}}}]"
+  "scales|scratchtrack.scales.v1|major_scale_mask|[]"
 )
 
 COMPILER_REV="$(git -C "$MNCS_DIR" rev-parse HEAD)"

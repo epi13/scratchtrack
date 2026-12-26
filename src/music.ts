@@ -3,13 +3,20 @@ import {
   STEP_TICKS,
   mncsBarTicks,
   mncsOctaveOf,
-  mncsPadMidi,
   mncsPitchClass,
   mncsStepTicks,
   mncsStepsPerBar,
   subdivisionToCode,
 } from './mncsMeter';
 import { mncsRemapCell, mncsRemapIndex } from './mncsMigrate';
+import {
+  mncsBarBeats,
+  mncsClampBeat,
+  mncsPadMidiFromMask,
+  mncsQuantizeBeat,
+  mncsScaleIntervalsFromMask,
+  mncsScaleMaskForName,
+} from './mncsScales';
 import { mncsFormatPosition, mncsParsePositionText, mncsPositionTicks } from './mncsText';
 
 /** Re-exported from the MNCS projection so grid code shares one table. */
@@ -54,7 +61,8 @@ export function normalizeTimeSignature(value: Partial<TimeSignature> | undefined
 /** Bar length in quarter-note beats: 4/4 → 4, 5/4 → 5, 7/8 → 3.5, 11/8 → 5.5, 13/16 → 3.25. */
 export function barBeats(timeSignature: TimeSignature): number {
   const { numerator, denominator } = normalizeTimeSignature(timeSignature);
-  return (numerator * 4) / denominator;
+  // Bar length owned by the MNCS scales/beats model (`bar_beats`).
+  return mncsBarBeats(numerator, denominator);
 }
 
 export function barTicks(timeSignature: TimeSignature): number {
@@ -141,13 +149,14 @@ export function parsePosition(input: string, meter: TimeSignature): number | nul
 }
 
 export function clampBeat(value: number, max = TOTAL_BEATS): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(max, value));
+  // Fractional-beat clamp owned by the MNCS scales/beats model (`clamp_beat`).
+  return mncsClampBeat(value, max);
 }
 
 export function quantizeBeat(value: number, step: number | null): number {
-  if (!step) return Math.round(value * 100) / 100;
-  return Math.round(value / step) * step;
+  // Fractional-beat quantization owned by the MNCS scales/beats model
+  // (`quantize_beat`), preserving 1/32-beat and 0.01-beat free precision (P-007).
+  return mncsQuantizeBeat(value, step);
 }
 
 /* ------------------------------------------------------------------ */
@@ -197,16 +206,9 @@ export function noteName(midi: number): string {
 }
 
 export function scaleIntervals(scaleName: string, custom?: string): number[] {
-  if (scaleName === 'Custom') {
-    const parsed = (custom ?? '')
-      .split(/[^0-9]+/)
-      .map((value) => Number(value))
-      .filter((value) => Number.isInteger(value) && value >= 0 && value <= 11);
-    const unique = [...new Set(parsed)].sort((a, b) => a - b);
-    if (unique.length >= 2 && unique[0] === 0) return unique;
-    return SCALES[0].intervals;
-  }
-  return SCALES.find((scale) => scale.name === scaleName)?.intervals ?? SCALES[0].intervals;
+  // Built-in 25-scale table and custom interval parser owned by the MNCS
+  // scales model (`scale_mask`, `parse_custom_scale_mask`, `scale_interval_at`).
+  return mncsScaleIntervalsFromMask(mncsScaleMaskForName(scaleName, custom));
 }
 
 /**
@@ -223,10 +225,8 @@ export function padMidi(options: {
 }): number {
   const override = options.keyLayout?.[options.index];
   if (typeof override === 'number') return override;
-  const intervals = scaleIntervals(options.scaleName, options.customIntervals);
-  const rootMidi = 12 * (options.keyOctave + 1) + (options.scaleRoot % 12);
-  const degree = options.index % intervals.length;
-  const octaveShift = Math.floor(options.index / intervals.length);
-  // Pad MIDI derivation and 0..127 clamp owned by the MNCS meter model (`pad_midi`).
-  return mncsPadMidi(rootMidi, intervals[degree]!, octaveShift);
+  // Scale mask lookup + pad MIDI derivation + 0..127 clamp owned by the MNCS
+  // scales model (`pad_midi_from_mask`).
+  const mask = mncsScaleMaskForName(options.scaleName, options.customIntervals);
+  return mncsPadMidiFromMask(mask, options.index, options.scaleRoot, options.keyOctave);
 }

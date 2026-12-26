@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { barBeats, normalizeSubdivision, normalizeTimeSignature, stepsPerBar } from './music';
 import { mncsClampMotifBars, mncsNormalizeBpm } from './mncsArrange';
+import { mncsSanitizeClipLengthBeat, mncsSanitizeClipStartBeat } from './mncsScales';
 import {
   mncsAutoScratchUpgrade,
   mncsLegacyNumerator,
@@ -454,9 +455,10 @@ export function emptySynthNote(id: string, midi: number, startBeat: number, leng
 }
 
 export function sanitizeClip(clip: Clip): Clip {
+  // Beat-space clip sanitization owned by the MNCS scales/beats model.
   return {
     ...clip,
-    startBeat: Number.isFinite(clip.startBeat) ? Math.max(0, clip.startBeat) : 0,
-    lengthBeats: Number.isFinite(clip.lengthBeats) && clip.lengthBeats > 0 ? clip.lengthBeats : 1,
+    startBeat: mncsSanitizeClipStartBeat(clip.startBeat),
+    lengthBeats: mncsSanitizeClipLengthBeat(clip.lengthBeats),
   };
 }

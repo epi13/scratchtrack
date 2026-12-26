@@ -8,7 +8,15 @@
  * Never imported by production code paths.
  */
 import { compressionRouteStages, midiToFrequency } from './audio';
-import { barTicks, formatPosition, noteName, parsePosition } from './music';
+import {
+  barTicks,
+  formatPosition,
+  noteName,
+  padMidi,
+  parsePosition,
+  quantizeBeat,
+  scaleIntervals,
+} from './music';
 import { mncsCrc32 } from './mncsCrc';
 import { mncsClipActive, mncsWrapTick } from './mncsArrange';
 import { mncsOrbitX } from './mncsGeometry';
@@ -44,6 +52,9 @@ export interface MncsTestHook {
     orbitX: (step: number, stepsPerBar: number) => number;
     midiToFrequency: (midi: number) => number;
     compressionThreshold: (compression: number, multiStage: boolean) => number;
+    scaleIntervals: (scaleName: string, custom?: string) => number[];
+    padMidi: (index: number, scaleRoot: number, scaleName: string, keyOctave: number) => number;
+    quantizeBeat: (value: number, step: number | null) => number;
   };
 }
 
@@ -60,6 +71,7 @@ export function installMncsTestHook(): void {
       text: mncsModuleState('text'),
       crc: mncsModuleState('crc'),
       dsp: mncsModuleState('dsp'),
+      scales: mncsModuleState('scales'),
     }),
     errors: () => ({
       meter: mncsModuleError('meter'),
@@ -71,6 +83,7 @@ export function installMncsTestHook(): void {
       text: mncsModuleError('text'),
       crc: mncsModuleError('crc'),
       dsp: mncsModuleError('dsp'),
+      scales: mncsModuleError('scales'),
     }),
     stats: () => mncsPathStats(),
     resetStats: () => resetMncsPathStats(),
@@ -92,6 +105,10 @@ export function installMncsTestHook(): void {
       midiToFrequency: (midi) => midiToFrequency(midi),
       compressionThreshold: (compression, multiStage) =>
         compressionRouteStages({ compression, multiStage } as never).stages[0]!.threshold,
+      scaleIntervals: (scaleName, custom) => scaleIntervals(scaleName, custom),
+      padMidi: (index, scaleRoot, scaleName, keyOctave) =>
+        padMidi({ index, scaleRoot, scaleName, keyOctave }),
+      quantizeBeat: (value, step) => quantizeBeat(value, step),
     },
   };
   (window as unknown as { __mncs: MncsTestHook }).__mncs = hook;

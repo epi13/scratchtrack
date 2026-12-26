@@ -77,8 +77,9 @@ check_module "pack" "$ROOT/mncs/pack.mncs" "$ROOT/mncs/pack-corpus.json"
 check_module "text" "$ROOT/mncs/text.mncs" "$ROOT/mncs/text-corpus.json"
 check_module "crc" "$ROOT/mncs/crc.mncs" "$ROOT/mncs/crc-corpus.json"
 check_module "dsp" "$ROOT/mncs/dsp.mncs" "$ROOT/mncs/dsp-corpus.json"
+check_module "scales" "$ROOT/mncs/scales.mncs" "$ROOT/mncs/scales-corpus.json"
 
-echo "== live V8 WASM verification: all 9 production artifacts =="
+echo "== live V8 WASM verification: all 10 production artifacts =="
 node - "$WORK" <<'EOF'
 const fs = require("fs");
 const work = process.argv[2];
@@ -287,6 +288,28 @@ function load(name) {
     throw new Error("dsp.compression_makeup_gain mismatch");
   }
   console.log("dsp: 4/4 binary64 scalar + record live-WASM calls agree");
+}
+
+// 10. scales (12-bit scale masks + custom parser + f64 fractional-beat kernels)
+{
+  const e = load("scales");
+  const M = "scratchtrack.scales.v1";
+  if ((getFn(e, M, "scale_mask")(0n) >>> 0) !== 2741) throw new Error("scales.scale_mask(0) mismatch");
+  if ((getFn(e, M, "scale_mask")(11n) >>> 0) !== 1257) throw new Error("scales.scale_mask(11) mismatch");
+  if (getFn(e, M, "scale_degree_count")(2741) !== 7n) throw new Error("scales.scale_degree_count mismatch");
+  if (getFn(e, M, "scale_interval_at")(2741, 4n) !== 7n) throw new Error("scales.scale_interval_at mismatch");
+  if (getFn(e, M, "pad_midi_from_mask")(2741, 7n, 0n, 3n) !== 60n) throw new Error("scales.pad_midi_from_mask mismatch");
+  const input = Buffer.from("0, 3, 7, 10", "utf8");
+  e.mncs_host_buffer_reset();
+  const offset = Number(e.mncs_host_buffer(input.length) & 0xffffffffn);
+  new Uint8Array(e.memory.buffer).set(input, offset);
+  const customMask = getFn(e, M, "parse_custom_scale_mask")((BigInt(input.length) << 32n) | BigInt(offset)) >>> 0;
+  if (customMask !== (1 | (1 << 3) | (1 << 7) | (1 << 10))) throw new Error("scales.parse_custom_scale_mask mismatch");
+  if (getFn(e, M, "bar_beats")(7n, 8n) !== 3.5) throw new Error("scales.bar_beats mismatch");
+  if (getFn(e, M, "quantize_beat")(0.32, 1, 0.125) !== 0.375) throw new Error("scales.quantize_beat(1/32) mismatch");
+  if (getFn(e, M, "quantize_beat")(1.236, 0, 0.0) !== 1.24) throw new Error("scales.quantize_beat(free) mismatch");
+  if (getFn(e, M, "sanitize_clip_length_beat")(0.0) !== 1.0) throw new Error("scales.sanitize_clip_length_beat mismatch");
+  console.log("scales: 10/10 12-bit scale mask + f64 fractional-beat live-WASM calls agree");
 }
 EOF
 

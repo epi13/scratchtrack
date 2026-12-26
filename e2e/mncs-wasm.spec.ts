@@ -51,6 +51,9 @@ async function hook(page: Page): Promise<Hook> {
       orbitX: ops('orbitX'),
       midiToFrequency: ops('midiToFrequency'),
       compressionThreshold: ops('compressionThreshold'),
+      scaleIntervals: ops('scaleIntervals'),
+      padMidi: ops('padMidi'),
+      quantizeBeat: ops('quantizeBeat'),
     },
   };
 }
@@ -63,17 +66,17 @@ async function wasmRequests(page: Page): Promise<string[]> {
   return urls;
 }
 
-test('browser fetches, instantiates, and executes all nine MNCS modules', async ({ page }) => {
+test('browser fetches, instantiates, and executes all ten MNCS modules', async ({ page }) => {
   const urls = await wasmRequests(page);
   await page.goto(APP);
   const h = await hook(page);
   expect(await h.ready()).toBe(true);
   const states = await h.states();
-  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp']) {
+  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp', 'scales']) {
     expect(states[name]).toBe('ready');
   }
   // Correct base path for every artifact request.
-  expect(urls.length).toBeGreaterThanOrEqual(9);
+  expect(urls.length).toBeGreaterThanOrEqual(10);
   for (const url of urls) expect(url.startsWith('/scratchtrack/mncs/')).toBe(true);
 
   // Real call sites through the hook, WASM-attributed.
@@ -89,11 +92,16 @@ test('browser fetches, instantiates, and executes all nine MNCS modules', async 
   expect(await h.ops.orbitX(4, 16)).toBeCloseTo(183, 6);
   expect(await h.ops.midiToFrequency(69)).toBe(440);
   expect(await h.ops.compressionThreshold(0.5, false)).toBe(-24);
+  expect(await h.ops.scaleIntervals('Blues')).toEqual([0, 3, 5, 6, 7, 10]);
+  expect(await h.ops.scaleIntervals('Custom', '0, 3, 7, 10')).toEqual([0, 3, 7, 10]);
+  expect(await h.ops.padMidi(7, 0, 'Major (Ionian)', 3)).toBe(60);
+  expect(await h.ops.quantizeBeat(0.32, 0.125)).toBe(0.375);
   const stats = await h.stats();
   for (const fn of [
     'bar_ticks', 'parse_position', 'format_position', 'pitch_class', 'octave_of',
     'crc_update', 'wrap_tick', 'remap_index', 'magic_code', 'orbit_x',
     'midi_to_frequency', 'compression_single_stage',
+    'scale_mask', 'parse_custom_scale_mask', 'pad_midi_from_mask', 'quantize_beat',
   ]) {
     expect(stats[fn]?.wasm ?? 0).toBeGreaterThan(0);
   }
@@ -124,7 +132,7 @@ test('fallback answers correctly when WASM cannot load', async ({ page }) => {
   await page.goto(APP);
   const h = await hook(page);
   const states = await h.states();
-  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp']) {
+  for (const name of ['meter', 'arrange', 'migrate', 'geometry', 'wav', 'pack', 'text', 'crc', 'dsp', 'scales']) {
     expect(states[name]).toBe('failed');
   }
   await h.resetStats();
